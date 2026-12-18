@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+@theme {
+  --color-mate-50: #f1f6ee;
+  --color-mate-100: #dfeadb;
+  --color-mate-200: #bfd5b6;
+  --color-mate-300: #94b886;
+  --color-mate-400: #6e9a3c;
+  --color-mate-500: #4f7f48;
+  --color-mate-600: #3f6b3a;
+  --color-mate-700: #2c4d29;
+  --color-mate-800: #213a1f;
+  --color-cream-50: #fbfaf6;
+  --color-cream-100: #f4f1ea;
+  --color-cream-200: #e9e2d2;
+  --color-cream-300: #d9c59a;
+  --color-wood-500: #b8862f;
+  --color-wood-700: #7a5520;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream-100);
+  color: #1f2a1f;
+  font-family: var(--font-sans);
+}
+
+/* iOS zooms into inputs with a font smaller than 16 px. */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+.prose-lite p {
+  margin: 0.4em 0;
+}
+.prose-lite ul,
+.prose-lite ol {
+  margin: 0.4em 0;
+  padding-left: 1.3em;
+}
+.prose-lite ul {
+  list-style: disc;
+}
+.prose-lite ol {
+  list-style: decimal;
+}
+.prose-lite a {
+  color: var(--color-mate-600);
+  text-decoration: underline;
+}
+
+/* Native range input with a large thumb, easy to touch. */
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+}
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-mate-200);
+}
+input[type="range"].slider::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-mate-200);
+}
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 999px;
+  background: var(--color-mate-600);
+  border: 3px solid white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+input[type="range"].slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--color-mate-600);
+  border: 3px solid white;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
 }
