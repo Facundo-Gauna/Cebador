@@ -308,7 +308,7 @@ export function ConditionEditor({
             <span>se cumple</span>
             <Select
               aria-label="Cuántas reglas tienen que cumplirse"
-              className="min-h-9 w-auto py-1"
+              className="min-h-9 w-auto! py-1"
               value={condition.match}
               onChange={(e) => set({ ...condition, match: e.target.value as Condition["match"] })}
             >
