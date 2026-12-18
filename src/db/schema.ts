@@ -206,7 +206,7 @@ export const assignments = sqliteTable(
     /** Set when an admin deleted the answers and files. */
     dataDeletedAt: timestamp("data_deleted_at"),
     /** Sales stage, only seen by admins: new | reviewing | quoted | won | lost */
-    stage: text("stage").notNull().default("new"),
+    stage: text("stage", { enum: ["new", "reviewing", "quoted", "won", "lost"] }).notNull().default("new"),
     /** Notes only admins see. */
     internalNotes: text("internal_notes").notNull().default(""),
     /** Last time an admin opened a reminder to send to the client. */

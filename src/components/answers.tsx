@@ -23,6 +23,7 @@ import { fmtBytes, fmtDuration } from "@/lib/format";
 import { compressImage, mediaDuration, micErrorMessage, Recorder } from "@/lib/media-client";
 import { LIMITS, type AnswerValue, type Question, type QuestionConfig } from "@/lib/questions";
 import type { QueueItem } from "@/lib/upload-client";
+import { AudioPlayer } from "./audio-player";
 import { Alert, Button, cn, Input, Textarea } from "./ui";
 
 export type ServerFile = {
@@ -170,7 +171,7 @@ function OptionCard({
       onClick={onClick}
       className={cn(
         "flex min-h-12 w-full items-center gap-3 rounded-lg border px-4 py-2.5 text-left transition-colors",
-        selected ? "border-mate-600 bg-mate-50 ring-1 ring-mate-600" : "border-cream-300 bg-surface hover:bg-cream-50",
+        selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-cream-300 bg-surface hover:bg-cream-50",
       )}
     >
       <span
@@ -178,7 +179,7 @@ function OptionCard({
         className={cn(
           "flex size-5 shrink-0 items-center justify-center border-2",
           multi ? "rounded" : "rounded-full",
-          selected ? "border-mate-600 bg-mate-600 text-white" : "border-gray-400",
+          selected ? "border-primary bg-primary text-white" : "border-gray-400",
         )}
       >
         {selected && (multi ? "✓" : <span className="size-2 rounded-full bg-surface" />)}
@@ -291,7 +292,7 @@ function YesNo({ question: q, value, onChange, disabled }: AnswerProps) {
           onClick={() => onChange(val as boolean)}
           className={cn(
             "min-h-14 rounded-lg border text-lg font-medium transition-colors",
-            value === val ? "border-mate-600 bg-mate-600 text-white" : "border-cream-300 bg-surface hover:bg-cream-50",
+            value === val ? "border-primary bg-primary text-white" : "border-cream-300 bg-surface hover:bg-cream-50",
           )}
         >
           {label as string}
@@ -489,7 +490,7 @@ function FileList({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`${fileBase}/${f.id}`} alt="Foto subida" className="aspect-square w-full rounded object-cover" loading="lazy" />
           )}
-          {kind === "audio" && fileBase && <audio src={`${fileBase}/${f.id}`} controls preload="none" className="w-full" />}
+          {kind === "audio" && fileBase && <AudioPlayer src={`${fileBase}/${f.id}`} durationMs={f.durationMs} />}
           {kind === "video" && fileBase && (
             <video src={`${fileBase}/${f.id}`} controls playsInline preload="metadata" className="w-full rounded bg-black" />
           )}
@@ -528,13 +529,23 @@ function FileList({
             )}
           </div>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-cream-200">
-            <div className="h-full bg-mate-500 transition-all" style={{ width: `${Math.round(it.progress * 100)}%` }} />
+            <div className="h-full bg-primary transition-all" style={{ width: `${Math.round(it.progress * 100)}%` }} />
           </div>
           {it.error && <p className="mt-1 text-xs text-red-700">{it.error}</p>}
         </li>
       ))}
     </ul>
   );
+}
+
+/** One line under the photo button that changes as photos are added, instead of repeating the same limit. */
+export function photoHint(max: number, count: number): string {
+  if (count === 0) {
+    return `${max === 1 ? "Una sola foto" : `Hasta ${max} fotos`}. Se achican antes de subir para que pesen poco.`;
+  }
+  const left = max - count;
+  if (left <= 0) return max === 1 ? "" : `Llegaste al máximo de ${max} fotos.`;
+  return left === 1 ? "Podés agregar 1 más." : `Podés agregar ${left} más.`;
 }
 
 function PhotoAnswer(p: AnswerProps) {
@@ -552,7 +563,7 @@ function PhotoAnswer(p: AnswerProps) {
         const { blob } = await compressImage(file);
         await p.onAddFile({ kind: "photo", mime: blob.type, blob, durationMs: null });
       }
-      if (list.length > left) setError(`Podés subir hasta ${c.maxFiles} fotos; se agregaron las primeras.`);
+      if (list.length > left) setError(`Elegiste ${list.length} y entraban ${left}: se agregaron las primeras.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -583,7 +594,7 @@ function PhotoAnswer(p: AnswerProps) {
           />
         </label>
       )}
-      <p className="mt-1 text-xs text-gray-500">Hasta {c.maxFiles} fotos. Se achican antes de subir para que pesen poco.</p>
+      <p className="mt-1 text-xs text-gray-500">{photoHint(c.maxFiles, count)}</p>
       {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
       <FileList kind="photo" {...p} />
     </div>

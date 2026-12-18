@@ -5,12 +5,30 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { formatAnswer } from "@/lib/answer-format";
 import { describeDevice, type DeviceInfo } from "@/lib/device";
-import { fmtBytes, fmtDate, fmtDateTime, fmtDuration, isoDay } from "@/lib/format";
-import { isFileType, visibleQuestionIds, type AnswerValue, type TemplateSnapshot } from "@/lib/questions";
-import { STATUS_LABELS, STATUS_TONES, type AssignmentStatus } from "@/lib/status";
+import { answersToMarkdown } from "@/lib/answers-markdown";
+import { fmtAgo, fmtBytes, fmtDate, fmtDateTime, fmtDuration, isoDay } from "@/lib/format";
+import {
+  isFileType,
+  visibleQuestionIds,
+  visibleSectionIds,
+  type AnswerValue,
+  type Question,
+  type TemplateSnapshot,
+} from "@/lib/questions";
+import {
+  REMINDABLE,
+  SALES_STAGES,
+  STAGE_LABELS,
+  STAGE_TONES,
+  STATUS_LABELS,
+  STATUS_TONES,
+  type AssignmentStatus,
+  type SalesStage,
+} from "@/lib/status";
+import { AudioPlayer } from "../audio-player";
 import { Markdown } from "../markdown";
-import { Alert, Badge, Button, Card, Dialog, Field, Input, Spinner } from "../ui";
-import { ShareCode } from "./share-code";
+import { Alert, Badge, Button, Card, Dialog, Field, Input, Select, Spinner, Textarea } from "../ui";
+import { CopyButton, reminderText, ShareCode } from "./share-code";
 import { PageHeader } from "./shell";
 
 export type DetailFile = {
@@ -37,6 +55,11 @@ export type Detail = {
     submittedAt: string | null;
     submission: { device: DeviceInfo; at: string } | null;
     dataDeletedAt: string | null;
+    stage: SalesStage;
+    internalNotes: string;
+    remindedAt: string | null;
+    reminderCount: number;
+    lastActivityAt: string | null;
     createdAt: string;
     updatedAt: string;
     createdBy: string | null;
@@ -51,7 +74,10 @@ export type Detail = {
 export function AssignmentDetail({ id }: { id: string }) {
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<null | "code" | "expiry" | "delete">(null);
+  const [dialog, setDialog] = useState<null | "code" | "reminder" | "expiry" | "delete">(null);
+  const [notes, setNotes] = useState<string | null>(null);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const [reminded, setReminded] = useState(false);
   const [code, setCode] = useState<{ code: string; link: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [expiry, setExpiry] = useState("");
@@ -65,6 +91,10 @@ export function AssignmentDetail({ id }: { id: string }) {
   useEffect(load, [load]);
 
   const visible = useMemo(() => (d ? visibleQuestionIds(d.assignment.snapshot, d.answers) : new Set<string>()), [d]);
+  const visibleParts = useMemo(
+    () => (d ? visibleSectionIds(d.assignment.snapshot, d.answers) : new Set<string>()),
+    [d],
+  );
 
   if (error) return <Alert tone="error">{error}</Alert>;
   if (!d)
@@ -93,8 +123,9 @@ export function AssignmentDetail({ id }: { id: string }) {
     }
   };
 
-  const showCode = async () => {
-    setDialog("code");
+  const showCode = async (which: "code" | "reminder" = "code") => {
+    setDialog(which);
+    setReminded(false);
     if (!code) {
       try {
         setCode(await api(`/api/admin/assignments/${id}/code`));
@@ -103,6 +134,48 @@ export function AssignmentDetail({ id }: { id: string }) {
       }
     }
   };
+
+  const markdown = () =>
+    answersToMarkdown({
+      snapshot: t,
+      answers: d.answers,
+      client: d.client,
+      submittedAt: a.submittedAt,
+      fileCounts: ready.reduce<Record<string, number>>((m, f) => ({ ...m, [f.questionId]: (m[f.questionId] ?? 0) + 1 }), {}),
+    });
+
+  const downloadMarkdown = () => {
+    const blob = new Blob([markdown()], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${slug(d.client.name)}-${slug(t.title)}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const setStage = (stage: SalesStage) =>
+    act("stage", () => api(`/api/admin/assignments/${id}`, { method: "PATCH", body: { stage } }));
+
+  const saveNotes = async () => {
+    if (notes === null) return;
+    const ok = await act("notes", () => api(`/api/admin/assignments/${id}`, { method: "PATCH", body: { internalNotes: notes } }));
+    if (ok) {
+      setNotes(null);
+      setNotesSaved(true);
+      setTimeout(() => setNotesSaved(false), 2000);
+    }
+  };
+
+  const markReminded = () => {
+    // Counts once per time he opens the dialog. Nothing is sent from Cebador.
+    if (reminded) return;
+    setReminded(true);
+    void act("reminded", () => api(`/api/admin/assignments/${id}/status`, { method: "POST", body: { action: "reminded" } }));
+  };
+
+  const waiting = REMINDABLE.includes(a.status) && !a.dataDeletedAt;
+  const hiddenParts = t.sections.filter((s) => !visibleParts.has(s.id) && s.questions.some((q) => q.type !== "info"));
 
   const pdf = async () => {
     setBusy("pdf");
@@ -121,6 +194,7 @@ export function AssignmentDetail({ id }: { id: string }) {
     <div className="mx-auto max-w-4xl">
       <PageHeader title={d.client.name} back="/admin">
         <Badge tone={STATUS_TONES[a.status]}>{STATUS_LABELS[a.status]}</Badge>
+        <Badge tone={STAGE_TONES[a.stage]}>{STAGE_LABELS[a.stage]}</Badge>
       </PageHeader>
 
       <div className="mb-5 grid items-start gap-4 md:grid-cols-[1fr_auto]">
@@ -156,6 +230,25 @@ export function AssignmentDetail({ id }: { id: string }) {
                 </dd>
               </>
             )}
+            {waiting && (
+              <>
+                <dt className="text-gray-500">Última actividad</dt>
+                <dd>
+                  {a.lastActivityAt
+                    ? `${fmtAgo(a.lastActivityAt)} (${fmtDateTime(a.lastActivityAt)})`
+                    : "Todavía no entró"}
+                </dd>
+              </>
+            )}
+            {a.reminderCount > 0 && (
+              <>
+                <dt className="text-gray-500">Recordatorios</dt>
+                <dd>
+                  {a.reminderCount === 1 ? "1 preparado" : `${a.reminderCount} preparados`}, el último{" "}
+                  {fmtAgo(a.remindedAt)}
+                </dd>
+              </>
+            )}
             <dt className="text-gray-500">Vence</dt>
             <dd>{a.expiresAt ? fmtDate(a.expiresAt) : "No vence"}</dd>
             <dt className="text-gray-500">Código</dt>
@@ -164,8 +257,13 @@ export function AssignmentDetail({ id }: { id: string }) {
         </Card>
         <div className="flex flex-row flex-wrap gap-2 md:w-48 md:flex-col">
           {!a.dataDeletedAt && a.status !== "revoked" && (
-            <Button variant="secondary" onClick={showCode}>
+            <Button variant="secondary" onClick={() => showCode()}>
               Ver código y link
+            </Button>
+          )}
+          {waiting && (
+            <Button variant="outline" onClick={() => showCode("reminder")}>
+              Preparar recordatorio
             </Button>
           )}
           {!a.dataDeletedAt && (
@@ -234,6 +332,53 @@ export function AssignmentDetail({ id }: { id: string }) {
         </Alert>
       )}
 
+      <Card className="mb-5 p-4">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <h2 className="font-medium">Seguimiento</h2>
+          <span className="text-xs text-gray-500">Solo lo ves vos, el cliente no.</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+          <Field label="Etapa" htmlFor="stage">
+            <Select
+              id="stage"
+              value={a.stage}
+              disabled={busy === "stage"}
+              onChange={(e) => setStage(e.target.value as SalesStage)}
+            >
+              {SALES_STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {STAGE_LABELS[s]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Notas internas" htmlFor="notes">
+            <Textarea
+              id="notes"
+              rows={3}
+              value={notes ?? a.internalNotes}
+              placeholder="Lo que hablaron, el presupuesto que le pasaste, próximos pasos…"
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </Field>
+        </div>
+        {(notes !== null || notesSaved) && (
+          <div className="mt-2 flex items-center justify-end gap-2">
+            {notesSaved && <span className="text-sm text-mate-700">Guardado ✓</span>}
+            {notes !== null && (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => setNotes(null)}>
+                  Descartar
+                </Button>
+                <Button size="sm" loading={busy === "notes"} onClick={saveNotes}>
+                  Guardar notas
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+      </Card>
+
       {d.consents.length > 0 && (
         <details className="mb-5 rounded-xl border border-cream-200 bg-surface p-4 text-sm">
           <summary className="cursor-pointer font-medium">
@@ -243,39 +388,57 @@ export function AssignmentDetail({ id }: { id: string }) {
         </details>
       )}
 
+      {!a.dataDeletedAt && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Respuestas</h2>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton text={markdown()} label="Copiar como texto" />
+            <Button variant="outline" size="sm" onClick={downloadMarkdown}>
+              Descargar .md
+            </Button>
+          </div>
+        </div>
+      )}
+
       {!a.dataDeletedAt &&
-        t.sections.map((s) => (
-          <section key={s.id} className="mb-6">
-            <h2 className="mb-2 text-lg font-semibold">{s.title || "Sin título"}</h2>
-            <div className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
-              {s.questions
-                .filter((q) => q.type !== "info")
-                .map((q) => {
-                  const shown = visible.has(q.id);
-                  const text = formatAnswer(q, d.answers[q.id]);
-                  const files = ready.filter((f) => f.questionId === q.id);
-                  return (
-                    <div key={q.id} className="p-4">
-                      <p className="text-sm font-medium text-gray-600">{q.prompt}</p>
-                      {!shown ? (
-                        <p className="mt-1 text-sm text-gray-400 italic">No aplicaba según las respuestas anteriores</p>
-                      ) : isFileType(q.type) ? (
-                        files.length ? (
-                          <AnswerFiles files={files} />
-                        ) : (
-                          <p className="mt-1 text-sm text-gray-400">Sin archivos</p>
-                        )
-                      ) : text ? (
-                        <p className="mt-1 whitespace-pre-wrap text-gray-900">{text}</p>
-                      ) : (
-                        <p className="mt-1 text-sm text-gray-400">Sin respuesta</p>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-          </section>
-        ))}
+        t.sections
+          .filter((s) => visibleParts.has(s.id))
+          .map((s) => {
+            const qs = s.questions.filter((q) => q.type !== "info");
+            if (!qs.length) return null;
+            const shownQs = qs.filter((q) => visible.has(q.id));
+            const skipped = qs.filter((q) => !visible.has(q.id));
+            return (
+              <section key={s.id} className="mb-6">
+                <h3 className="mb-2 text-base font-semibold">{s.title || "Sin título"}</h3>
+                {shownQs.length > 0 && (
+                  <div className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
+                    {shownQs.map((q) => (
+                      <AnswerRow key={q.id} q={q} value={d.answers[q.id]} files={ready.filter((f) => f.questionId === q.id)} />
+                    ))}
+                  </div>
+                )}
+                {skipped.length > 0 && <Skipped questions={skipped} />}
+              </section>
+            );
+          })}
+
+      {!a.dataDeletedAt && hiddenParts.length > 0 && (
+        <details className="mb-6 rounded-xl border border-dashed border-cream-300 p-4 text-sm text-gray-500">
+          <summary className="cursor-pointer">
+            {hiddenParts.length === 1
+              ? "1 parte no aplicaba según sus respuestas"
+              : `${hiddenParts.length} partes no aplicaban según sus respuestas`}
+          </summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {hiddenParts.map((s) => (
+              <li key={s.id}>
+                {s.title || "Sin título"} ({s.questions.filter((q) => q.type !== "info").length} preguntas)
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <Dialog open={dialog === "code"} onClose={() => setDialog(null)} title="Código y link" wide>
         {code ? (
@@ -287,6 +450,30 @@ export function AssignmentDetail({ id }: { id: string }) {
             clientPhone={d.client.phone}
             title={t.title}
           />
+        ) : (
+          <div className="flex justify-center py-6">
+            <Spinner />
+          </div>
+        )}
+      </Dialog>
+
+      <Dialog open={dialog === "reminder"} onClose={() => setDialog(null)} title="Recordatorio" wide>
+        {code ? (
+          <div className="space-y-3">
+            <p className="text-sm text-gray-600">
+              Cebador no le manda nada al cliente: elegí cómo mandárselo vos. Podés cambiar el texto antes de enviarlo.
+            </p>
+            <ShareCode
+              code={code.code}
+              link={code.link}
+              clientName={d.client.name}
+              clientEmail={d.client.email}
+              clientPhone={d.client.phone}
+              title={t.title}
+              message={reminderText(d.client.name, t.title, code.link, code.code, Boolean(a.startedAt))}
+              onShare={markReminded}
+            />
+          </div>
         ) : (
           <div className="flex justify-center py-6">
             <Spinner />
@@ -352,6 +539,55 @@ export function AssignmentDetail({ id }: { id: string }) {
   );
 }
 
+function slug(s: string) {
+  return (
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "respuestas"
+  );
+}
+
+function AnswerRow({ q, value, files }: { q: Question; value: AnswerValue | undefined; files: DetailFile[] }) {
+  const text = formatAnswer(q, value);
+  return (
+    <div className="p-4">
+      <p className="text-sm font-medium text-gray-600">{q.prompt}</p>
+      {isFileType(q.type) ? (
+        files.length ? (
+          <AnswerFiles files={files} />
+        ) : (
+          <p className="mt-1 text-sm text-gray-400">Sin archivos</p>
+        )
+      ) : text ? (
+        <p className="mt-1 whitespace-pre-wrap text-gray-900">{text}</p>
+      ) : (
+        <p className="mt-1 text-sm text-gray-400">Sin respuesta</p>
+      )}
+    </div>
+  );
+}
+
+/** Questions the conditions hid, folded so they don't get in the way. */
+function Skipped({ questions }: { questions: Question[] }) {
+  return (
+    <details className="mt-2 text-sm text-gray-500">
+      <summary className="cursor-pointer px-1">
+        {questions.length === 1 ? "1 pregunta no aplicaba" : `${questions.length} preguntas no aplicaban`} según sus
+        respuestas
+      </summary>
+      <ul className="mt-1 list-disc space-y-1 pl-6">
+        {questions.map((q) => (
+          <li key={q.id}>{q.prompt || "Pregunta sin texto"}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function AnswerFiles({ files }: { files: DetailFile[] }) {
   return (
     <div className={files[0].kind === "photo" ? "mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" : "mt-2 space-y-2"}>
@@ -365,7 +601,7 @@ function AnswerFiles({ files }: { files: DetailFile[] }) {
                 <img src={src} alt="Foto del cliente" loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
               </a>
             )}
-            {f.kind === "audio" && <audio src={src} controls preload="none" className="w-full" />}
+            {f.kind === "audio" && <AudioPlayer src={src} durationMs={f.durationMs} />}
             {f.kind === "video" && <video src={src} controls playsInline preload="metadata" className="w-full max-w-md rounded-lg bg-black" />}
             <p className="mt-1 text-xs text-gray-500">
               {f.durationMs ? `${fmtDuration(f.durationMs)} · ` : ""}

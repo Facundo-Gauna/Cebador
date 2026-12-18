@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { ThemeToggle } from "../theme";
-import { Alert, Button, Input, Logo } from "../ui";
+import { Alert, Button, Input } from "../ui";
+import { BrandLogo, useBrand } from "./brand";
 
 const ALPHABET = /[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g;
 
@@ -20,6 +21,7 @@ function pretty(v: string) {
 
 /** Screen where the client types (or the link fills in) their code. */
 export function CodeEntry({ initial, onDone }: { initial: string; onDone: () => void }) {
+  const brand = useBrand();
   const [code, setCode] = useState(clean(initial));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,8 @@ export function CodeEntry({ initial, onDone }: { initial: string; onDone: () => 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
       <ThemeToggle className="fixed top-3 right-3" />
       <div className="mb-8 flex flex-col items-center text-center">
-        <Logo className="mb-3 size-16" />
+        <BrandLogo className="mb-3 size-16" />
+        {brand.name && <p className="text-sm font-medium text-gray-600">{brand.name}</p>}
         <h1 className="text-2xl font-semibold text-mate-800">Tu cuestionario</h1>
         <p className="mt-1 text-gray-600">Escribí el código que te mandaron para empezar o seguir donde dejaste.</p>
       </div>

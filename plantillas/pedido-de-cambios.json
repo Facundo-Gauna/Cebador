@@ -175,7 +175,7 @@
           "id": "pcq9",
           "type": "video",
           "prompt": "O grabá la pantalla mientras pasa",
-          "help": "Hasta 1 minuto.",
+          "help": "Mostrá los pasos hasta que aparece el error.",
           "required": false,
           "config": {
             "maxDurationSec": 60,

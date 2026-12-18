@@ -41,13 +41,16 @@ Está pensado para costar **cero pesos** con los planes gratuitos de Cloudflare 
 - Las fotos se achican en el celular antes de subir (WebP, lado máximo 2048 px). Los audios y videos se graban en la
   misma página, con poco peso. Las subidas se retoman si se corta la conexión, aunque cierre la pestaña.
 - Antes de enviar ve qué le falta. Después de enviar ya no puede cambiar nada, salvo que lo reabras.
+- Ve tu nombre, tu logo y tu color en los botones, si los cargaste en **Ajustes**.
+- Las preguntas que no son obligatorias dicen "Opcional". Los textos largos crecen a medida que escribe.
 
 **Tipos de pregunta**
 
 Texto corto, texto largo, número, opción única, opción múltiple, sí o no, deslizador, ranking (arrastrando o con
 flechas), fecha, audio, fotos, video y bloques de solo contenido. Cada pregunta puede ser obligatoria u opcional, tener
-texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo según una respuesta anterior
-(es igual, no es igual, contiene, mayor, menor).
+texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo según respuestas anteriores
+(es igual, no es igual, contiene, mayor, menor). Una pregunta o una parte entera puede tener varias reglas, y mostrarse
+cuando se cumplen todas o cuando se cumple alguna.
 
 **Para los administradores**
 
@@ -55,10 +58,20 @@ texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo se
 - Editor de plantillas con arrastrar y soltar, vista previa como celular y versiones. Cada cliente recibe una copia de
   la versión publicada, así que cambiar una plantilla no toca los cuestionarios ya mandados.
 - El código de cada cliente se puede volver a ver, revocar, extender o reabrir. Mensaje listo para WhatsApp o mail.
+- Recordatorio para quien no terminó: arma el mensaje con el link y el código, y lo mandás vos por WhatsApp o mail.
+  Cebador nunca le escribe solo al cliente; solo anota cuántos recordatorios preparaste.
+- Seguimiento de cada cuestionario: etapa (nuevo, revisando, presupuestado, ganado, perdido) y notas internas que el
+  cliente no ve. La lista se puede filtrar por etapa.
+- Respuestas en texto (Markdown) para copiar o descargar, listas para armar un presupuesto o pasarle a una IA. Las
+  preguntas que no aplicaban quedan plegadas en el panel y fuera del PDF y del texto.
+- Plantillas que se exportan e importan como archivo (`.cebador.json`). Una plantilla nueva arranca con una parte y
+  una pregunta.
 - Aviso por mail a los administradores cuando un cliente envía.
 - PDF con todas las respuestas y las fotos, armado en el navegador.
 - Medidor del espacio usado en R2, con aviso al 80 % de los 10 GB gratis.
 - Se puede instalar como app (PWA). La ayuda para instalar aparece solo en el panel.
+- Tu marca en el portal: nombre del negocio, logo y color de los botones, con vista previa y aviso si el color hace
+  que el texto se lea mal.
 
 **Para todos**
 
@@ -86,7 +99,8 @@ En `plantillas/` hay dos plantillas listas para relevar proyectos de software:
   aparecen las preguntas para reportar el error con pasos, capturas y video.
 
 `npm run plantillas:cargar` las suma al panel como borrador, con ids nuevos, así que podés correrlo más de una vez.
-Para sumar una plantilla propia, guardá su JSON en esa carpeta.
+Para sumar una plantilla propia, guardá su JSON en esa carpeta. También podés usar **Importar archivo** en la página
+de plantillas del panel, con cualquiera de estos archivos o uno que hayas exportado.
 
 ## Tecnología
 

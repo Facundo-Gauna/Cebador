@@ -70,11 +70,40 @@ export const Input = forwardRef<HTMLInputElement, ComponentProps<"input">>(funct
   return <input ref={ref} className={cn(field, "min-h-11", className)} {...props} />;
 });
 
+function fit(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  // Grow with the text up to most of the screen; past that it scrolls.
+  el.style.height = "auto";
+  el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.6))}px`;
+}
+
+/** Grows as the person types, so long answers stay readable without scrolling inside a small box. */
 export const Textarea = forwardRef<HTMLTextAreaElement, ComponentProps<"textarea">>(function Textarea(
-  { className, ...props },
+  { className, onInput, ...props },
   ref,
 ) {
-  return <textarea ref={ref} className={cn(field, "min-h-24", className)} {...props} />;
+  const inner = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => fit(inner.current), [props.value]);
+  useEffect(() => {
+    const onResize = () => fit(inner.current);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return (
+    <textarea
+      ref={(el) => {
+        inner.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
+      className={cn(field, "min-h-24 resize-y", className)}
+      onInput={(e) => {
+        fit(e.currentTarget);
+        onInput?.(e);
+      }}
+      {...props}
+    />
+  );
 });
 
 export const Select = forwardRef<HTMLSelectElement, ComponentProps<"select">>(function Select(

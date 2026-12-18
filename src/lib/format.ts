@@ -27,3 +27,14 @@ export function fmtDuration(ms: number | null | undefined): string {
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** "hoy", "ayer", "hace 3 días", "hace 2 semanas"… */
+export function fmtAgo(d: string | number | Date | null | undefined, now: number = Date.now()): string {
+  if (!d) return "";
+  const days = Math.floor((now - new Date(d).getTime()) / 86_400_000);
+  if (days <= 0) return "hoy";
+  if (days === 1) return "ayer";
+  if (days < 14) return `hace ${days} días`;
+  if (days < 60) return `hace ${Math.floor(days / 7)} semanas`;
+  return `hace ${Math.floor(days / 30)} meses`;
+}

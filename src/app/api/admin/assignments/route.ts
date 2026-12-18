@@ -18,6 +18,8 @@ export const GET = route(async (req) => {
       submittedAt: assignments.submittedAt,
       startedAt: assignments.startedAt,
       codeLast4: assignments.codeLast4,
+      stage: assignments.stage,
+      remindedAt: assignments.remindedAt,
       createdAt: assignments.createdAt,
       updatedAt: assignments.updatedAt,
       clientId: clients.id,

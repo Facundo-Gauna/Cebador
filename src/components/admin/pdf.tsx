@@ -5,7 +5,7 @@ import { Document, Image, Page, pdf, StyleSheet, Text, View } from "@react-pdf/r
 import { formatAnswer } from "@/lib/answer-format";
 import { describeDevice } from "@/lib/device";
 import { fmtDate, fmtDateTime, fmtDuration } from "@/lib/format";
-import { isFileType, visibleQuestionIds } from "@/lib/questions";
+import { isFileType, shownSections, visibleQuestionIds } from "@/lib/questions";
 import { STATUS_LABELS } from "@/lib/status";
 import type { Detail } from "./assignment-detail";
 
@@ -96,21 +96,19 @@ export async function downloadPdf(d: Detail) {
             </View>
           ))}
         </View>
-        {t.sections.map((sec) => (
+        {/* Only what applied: parts and questions the conditions hid are left out. */}
+        {shownSections(t, d.answers).map((sec) => (
           <View key={sec.id}>
             <Text style={s.section}>{sec.title || "Sin título"}</Text>
             {sec.questions
               .filter((q) => q.type !== "info")
               .map((q) => {
-                const shown = visible.has(q.id);
                 const files = ready.filter((f) => f.questionId === q.id);
                 const text = formatAnswer(q, d.answers[q.id]);
                 return (
                   <View key={q.id} style={s.q} wrap={false}>
                     <Text style={s.prompt}>{q.prompt}</Text>
-                    {!shown ? (
-                      <Text style={s.muted}>No aplicaba</Text>
-                    ) : isFileType(q.type) ? (
+                    {isFileType(q.type) ? (
                       files.length === 0 ? (
                         <Text style={s.muted}>Sin archivos</Text>
                       ) : q.type === "photo" ? (
@@ -128,8 +126,8 @@ export async function downloadPdf(d: Detail) {
                       ) : (
                         files.map((f) => (
                           <Text key={f.id}>
-                            {q.type === "audio" ? "Audio" : "Video"} de {fmtDuration(f.durationMs)} (se escucha o se ve en el
-                            panel)
+                            {q.type === "audio" ? "Audio" : "Video"}
+                            {f.durationMs ? ` de ${fmtDuration(f.durationMs)}` : ""} (se escucha o se ve en el panel)
                           </Text>
                         ))
                       )

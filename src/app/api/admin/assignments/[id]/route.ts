@@ -1,8 +1,10 @@
 import { asc, eq } from "drizzle-orm";
-import { answerFiles, answers, clients, consents, user } from "@/db/schema";
+import { z } from "zod";
+import { answerFiles, answers, assignments, clients, consents, user } from "@/db/schema";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
-import { json, requireAdmin, route } from "@/server/http";
+import { json, readJson, requireAdmin, route } from "@/server/http";
+import { SALES_STAGES } from "@/lib/status";
 import { deleteAssignmentData, effectiveStatus, getAssignment } from "@/server/assignments";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -37,6 +39,11 @@ export const GET = route(async (req, ctx: Ctx) => {
       dataDeletedAt: a.dataDeletedAt,
       createdAt: a.createdAt,
       updatedAt: a.updatedAt,
+      stage: a.stage,
+      internalNotes: a.internalNotes,
+      remindedAt: a.remindedAt,
+      reminderCount: a.reminderCount,
+      lastActivityAt: ans.reduce<Date | null>((m, r) => (!m || r.updatedAt > m ? r.updatedAt : m), a.startedAt ?? null),
       createdBy: nameOf(a.createdBy),
       updatedBy: nameOf(a.updatedBy),
     },
@@ -54,6 +61,28 @@ export const GET = route(async (req, ctx: Ctx) => {
     })),
     consents: consent,
   });
+});
+
+const patchBody = z
+  .object({
+    stage: z.enum(SALES_STAGES).optional(),
+    internalNotes: z.string().max(20_000, "Las notas son muy largas").optional(),
+  })
+  .refine((v) => v.stage !== undefined || v.internalNotes !== undefined, "No hay nada para guardar");
+
+/** Admin-only follow-up: sales stage and internal notes. The client never sees these. */
+export const PATCH = route(async (req, ctx: Ctx) => {
+  const env = getEnv();
+  const admin = await requireAdmin(req, env);
+  const { id } = await ctx.params;
+  const input = await readJson(req, patchBody);
+  const db = getDb(env);
+  await getAssignment(db, id);
+  await db
+    .update(assignments)
+    .set({ ...input, updatedBy: admin.id })
+    .where(eq(assignments.id, id));
+  return json({ ok: true });
 });
 
 /** Deletes answers and files (also from R2). The code stays, revoked, as a record. */

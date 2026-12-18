@@ -195,7 +195,7 @@
           "id": "swq9",
           "type": "audio",
           "prompt": "¿Preferís contarlo hablando? Grabá un audio",
-          "help": "Opcional. Hasta 5 minutos.",
+          "help": "Contámelo como si estuviéramos tomando un mate.",
           "required": false,
           "config": {
             "maxDurationSec": 300,
@@ -571,7 +571,7 @@
           "id": "swq25",
           "type": "video",
           "prompt": "Si querés, mostrame en un video corto cómo trabajan hoy",
-          "help": "Opcional. Hasta 1 minuto.",
+          "help": "Con el celu alcanza: mostrá la pantalla o el papel que usan.",
           "required": false,
           "config": {
             "maxDurationSec": 60,

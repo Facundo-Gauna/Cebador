@@ -3,8 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
-import { fmtDate, fmtDateTime } from "@/lib/format";
-import { STATUS_LABELS, STATUS_TONES, type AssignmentStatus } from "@/lib/status";
+import { fmtAgo, fmtDate, fmtDateTime } from "@/lib/format";
+import {
+  SALES_STAGES,
+  STAGE_LABELS,
+  STAGE_TONES,
+  STATUS_LABELS,
+  STATUS_TONES,
+  type AssignmentStatus,
+  type SalesStage,
+} from "@/lib/status";
 import { Alert, Badge, Button, EmptyState, Input, Select, Spinner } from "../ui";
 import { InstallHelp } from "./install-help";
 import { NewAssignmentDialog } from "./new-assignment";
@@ -19,6 +27,8 @@ export type AssignmentRow = {
   submittedAt: string | null;
   startedAt: string | null;
   codeLast4: string;
+  stage: SalesStage;
+  remindedAt: string | null;
   createdAt: string;
   updatedAt: string;
   clientId: string;
@@ -31,6 +41,7 @@ export function AssignmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"" | AssignmentStatus>("");
+  const [stage, setStage] = useState<"" | SalesStage>("");
   const [open, setOpen] = useState(false);
   const storage = useStorage();
 
@@ -48,9 +59,10 @@ export function AssignmentsPage() {
     return (rows ?? []).filter(
       (r) =>
         (!status || r.status === status) &&
+        (!stage || r.stage === stage) &&
         (!term || `${r.clientName} ${r.company ?? ""} ${r.title} ${r.codeLast4}`.toLowerCase().includes(term)),
     );
-  }, [rows, q, status]);
+  }, [rows, q, status, stage]);
 
   const counts = useMemo(() => {
     const c: Partial<Record<AssignmentStatus, number>> = {};
@@ -82,7 +94,7 @@ export function AssignmentsPage() {
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <Input
           placeholder="Buscar por cliente, empresa o plantilla"
           value={q}
@@ -94,6 +106,14 @@ export function AssignmentsPage() {
           {Object.entries(STATUS_LABELS).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
+            </option>
+          ))}
+        </Select>
+        <Select value={stage} onChange={(e) => setStage(e.target.value as SalesStage | "")} className="w-auto">
+          <option value="">Todas las etapas</option>
+          {SALES_STAGES.map((k) => (
+            <option key={k} value={k}>
+              {STAGE_LABELS[k]}
             </option>
           ))}
         </Select>
@@ -121,6 +141,7 @@ export function AssignmentsPage() {
                 <th className="px-4 py-2 font-medium">Cliente</th>
                 <th className="px-4 py-2 font-medium">Plantilla</th>
                 <th className="px-4 py-2 font-medium">Estado</th>
+                <th className="px-4 py-2 font-medium">Etapa</th>
                 <th className="px-4 py-2 font-medium">Último cambio</th>
               </tr>
             </thead>
@@ -139,6 +160,12 @@ export function AssignmentsPage() {
                     {r.expiresAt && r.status !== "submitted" && (
                       <span className="ml-2 text-xs text-gray-500">vence {fmtDate(r.expiresAt)}</span>
                     )}
+                    {r.remindedAt && r.status !== "submitted" && (
+                      <span className="ml-2 text-xs text-gray-500">recordado {fmtAgo(r.remindedAt)}</span>
+                    )}
+                  </td>
+                  <td className="block px-4 py-1 sm:table-cell sm:py-3">
+                    <Badge tone={STAGE_TONES[r.stage]}>{STAGE_LABELS[r.stage]}</Badge>
                   </td>
                   <td className="block px-4 pb-3 text-gray-500 sm:table-cell sm:py-3">
                     {r.submittedAt ? `Enviado ${fmtDateTime(r.submittedAt)}` : fmtDateTime(r.updatedAt)}

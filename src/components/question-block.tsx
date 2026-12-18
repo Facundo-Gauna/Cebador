@@ -40,6 +40,11 @@ export function QuestionBlock({
               *
             </span>
           )}
+          {!q.required && !info && (
+            <span className="ml-2 rounded-full bg-cream-100 px-2 py-0.5 align-middle text-xs font-normal text-gray-600">
+              Opcional
+            </span>
+          )}
         </h3>
       )}
       {q.help && <Markdown text={q.help} className="mb-2 text-sm text-gray-600" />}

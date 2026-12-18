@@ -18,7 +18,8 @@ import { ContentView } from "../content-view";
 import { Markdown } from "../markdown";
 import { QuestionBlock } from "../question-block";
 import { ThemeToggle } from "../theme";
-import { Alert, Button, Checkbox, cn, Logo, Spinner } from "../ui";
+import { Alert, Button, Checkbox, cn, Spinner } from "../ui";
+import { BrandLogo } from "./brand";
 import { CodeEntry } from "./code-entry";
 
 type Status = "pending" | "in_progress" | "submitted" | "reopened" | "revoked" | "expired";
@@ -156,7 +157,7 @@ export function Portal() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <Logo className="mx-auto mb-6 size-12" />
+      <BrandLogo className="mx-auto mb-6 size-12" />
       {children}
     </main>
   );
@@ -172,7 +173,7 @@ function Consent({ state, onAccepted, onLogout }: { state: PortalState; onAccept
   return (
     <main className="mx-auto max-w-xl px-5 py-8">
       <div className="mb-6 flex items-center gap-3">
-        <Logo className="size-10" />
+        <BrandLogo className="size-10" />
         <div>
           <p className="text-sm text-gray-600">Hola{state.clientName ? `, ${state.clientName}` : ""}</p>
           <h1 className="text-xl font-semibold text-mate-800">{t.title}</h1>
@@ -431,8 +432,10 @@ function Questionnaire({
     <div className="min-h-dvh pb-28">
       <header className="sticky top-0 z-20 border-b border-cream-200 bg-cream-50/95 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2">
-          <Logo className="size-8 shrink-0" />
-          <p className="min-w-0 flex-1 truncate font-medium text-mate-800">{t.title}</p>
+          <BrandLogo className="size-8 shrink-0" />
+          <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-medium text-mate-800 sm:text-base" title={t.title}>
+            {t.title}
+          </p>
           <SaveBadge state={saver.saveState} uploading={queued.length} />
           <ThemeToggle className="-mx-1 shrink-0" />
           <button type="button" onClick={onLogout} className="min-h-11 px-2 text-sm text-gray-600">
@@ -447,7 +450,7 @@ function Questionnaire({
           aria-valuemax={100}
           aria-label="Avance"
         >
-          <div className="h-full bg-mate-500 transition-all" style={{ width: `${progress}%` }} />
+          <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
         </div>
       </header>
 
