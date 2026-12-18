@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { ThemeToggle } from "../theme";
-import { Badge, cn, Logo, Spinner } from "../ui";
+import { Alert, Badge, Button, cn, Logo, Spinner } from "../ui";
 
 export type Admin = { id: string; name: string; email: string };
 
@@ -28,17 +28,39 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [admin, setAdmin] = useState<Admin | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () => {
     api<{ admin: Admin }>("/api/admin/me")
       .then((r) => setAdmin(r.admin))
       .catch((e) => {
         if (e instanceof ApiError && e.status === 401) router.replace(`/admin/ingresar?volver=${encodeURIComponent(path)}`);
+        // Any other error keeps the session: offer to try again instead of spinning forever.
+        else setFailed(e instanceof Error ? e.message : "No se pudo cargar el panel.");
       });
+  };
+
+  useEffect(() => {
+    load();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/admin" }).catch(() => {});
     // Only on first load: the session lasts 30 days.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (!admin && failed)
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-5">
+        <Alert tone="error">{failed}</Alert>
+        <Button
+          onClick={() => {
+            setFailed(null);
+            load();
+          }}
+        >
+          Probar de nuevo
+        </Button>
+      </div>
+    );
 
   if (!admin)
     return (

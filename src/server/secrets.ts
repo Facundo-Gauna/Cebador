@@ -21,11 +21,15 @@ export function badSecrets(env: Partial<Record<string, unknown>>): string[] {
   return bad;
 }
 
+/** True for this computer or an address on the local network. */
+export function isPrivateHost(host: string): boolean {
+  return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+}
+
 /** True when the app runs on this computer or the local network, not on Cloudflare. */
 export function isLocal(env: Pick<Env, "APP_URL">): boolean {
   try {
-    const host = new URL(env.APP_URL || "http://localhost").hostname;
-    return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    return isPrivateHost(new URL(env.APP_URL || "http://localhost").hostname);
   } catch {
     return false;
   }

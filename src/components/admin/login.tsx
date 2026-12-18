@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "../theme";
-import { Alert, Button, Field, Input, Logo } from "../ui";
+import { Alert, Button, Field, Input, Logo, Spinner } from "../ui";
 
 const MESSAGES: Record<string, string> = {
   INVALID_OTP: "El código no es correcto.",
@@ -31,14 +31,36 @@ async function authPost(path: string, body: unknown) {
   }
 }
 
+/** Where to go after signing in: only pages of the panel. */
+function nextPage(): string {
+  const next = new URLSearchParams(window.location.search).get("volver");
+  return next?.startsWith("/admin") && !next.startsWith("/admin/ingresar") ? next : "/admin";
+}
+
 /** Admin sign-in: email, then the 6-digit code that arrives by mail. */
 export function AdminLogin() {
   const router = useRouter();
+  // The session lasts 30 days: if it is still open, go straight to the panel.
+  const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => {
+        if (!alive) return;
+        if (r.ok) router.replace(nextPage());
+        else setChecking(false);
+      })
+      .catch(() => alive && setChecking(false));
+    return () => {
+      alive = false;
+    };
+  }, [router]);
 
   const send = async () => {
     setBusy(true);
@@ -58,13 +80,19 @@ export function AdminLogin() {
     setError(null);
     try {
       await authPost("/sign-in/email-otp", { email: email.trim().toLowerCase(), otp });
-      const next = new URLSearchParams(window.location.search).get("volver");
-      router.replace(next?.startsWith("/admin") ? next : "/admin");
+      router.replace(nextPage());
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
   };
+
+  if (checking)
+    return (
+      <div className="flex min-h-dvh items-center justify-center text-mate-700" role="status" aria-label="Cargando">
+        <Spinner className="size-8" />
+      </div>
+    );
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">

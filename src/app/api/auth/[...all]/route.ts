@@ -1,9 +1,10 @@
 import { hmacHex } from "@/lib/codes";
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { getEnv } from "@/server/env";
+import { getEnv, type Env } from "@/server/env";
 import { clientIp, HttpError, json } from "@/server/http";
-import { takeToken } from "@/server/rate-limit";
+import { spendToken, tokenWait } from "@/server/rate-limit";
+import { isLocal } from "@/server/secrets";
 
 const SEND_OTP = "/email-otp/send-verification-otp";
 const WINDOW_MS = 15 * 60 * 1000;
@@ -17,32 +18,44 @@ function tooMany(retryAfter: number) {
   });
 }
 
-/**
- * Each login code is an email that costs quota, so sending them is limited
- * per IP and per address. Better Auth's own limiter keeps its counters in
- * memory, which on Workers is not shared between instances.
- */
-async function limitOtpMail(req: Request): Promise<Response | null> {
-  if (req.method !== "POST" || !new URL(req.url).pathname.endsWith(SEND_OTP)) return null;
-  const env = getEnv();
-  const db = getDb(env);
+/** Counter keys for one request to send a login code. */
+async function otpKeys(req: Request, env: Env): Promise<{ hash: string; max: number }[]> {
   const body = (await req
     .clone()
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const ipWait = await takeToken(db, await hmacHex(`otp-ip:${clientIp(req)}`, env.CODE_HMAC_KEY), PER_IP, WINDOW_MS);
-  if (ipWait) return tooMany(ipWait);
-  if (email) {
-    const mailWait = await takeToken(db, await hmacHex(`otp-mail:${email}`, env.CODE_HMAC_KEY), PER_EMAIL, WINDOW_MS);
-    if (mailWait) return tooMany(mailWait);
+  const keys = [{ hash: await hmacHex(`otp-ip:${clientIp(req)}`, env.CODE_HMAC_KEY), max: PER_IP }];
+  if (email) keys.push({ hash: await hmacHex(`otp-mail:${email}`, env.CODE_HMAC_KEY), max: PER_EMAIL });
+  return keys;
+}
+
+/**
+ * Each login code is an email that costs quota, so sending them is limited
+ * per IP and per address. Better Auth's own limiter keeps its counters in
+ * memory, which on Workers is not shared between instances. Only codes that
+ * were really sent count, and on this computer without Brevo (codes only go
+ * to the console) there is no limit.
+ */
+async function sendOtp(req: Request, env: Env): Promise<Response> {
+  const auth = getAuth(env);
+  if (isLocal(env) && !env.BREVO_API_KEY) return auth.handler(req);
+  const db = getDb(env);
+  const keys = await otpKeys(req, env);
+  for (const k of keys) {
+    const wait = await tokenWait(db, k.hash, k.max, WINDOW_MS);
+    if (wait) return tooMany(wait);
   }
-  return null;
+  const res = await auth.handler(req);
+  if (res.ok) for (const k of keys) await spendToken(db, k.hash);
+  return res;
 }
 
 const handler = async (req: Request) => {
   try {
-    return (await limitOtpMail(req)) ?? (await getAuth(getEnv()).handler(req));
+    const env = getEnv();
+    if (req.method === "POST" && new URL(req.url).pathname.endsWith(SEND_OTP)) return await sendOtp(req, env);
+    return await getAuth(env).handler(req);
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, { status: e.status });
     throw e;

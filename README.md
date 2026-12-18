@@ -88,8 +88,11 @@ cuando se cumplen todas o cuando se cumple alguna.
 - Los códigos se guardan cifrados (AES-GCM) y se buscan por una huella HMAC. Nunca se guardan en texto plano.
 - Límite de intentos: 5 códigos equivocados en 15 minutos por IP, y 200 por hora en total.
 - La sesión del cliente es una cookie firmada, HttpOnly, de 30 días, atada al código con el que entró.
-- Los mails con el código de ingreso al panel tienen límite: 3 cada 15 minutos por dirección y 6 por IP, para que nadie
-  gaste tu cupo de Brevo.
+- La sesión del panel dura 30 días y se renueva sola cada día que lo usás. Si la sesión sigue abierta, la página de
+  ingreso te lleva directo al panel.
+- Los mails con el código de ingreso al panel tienen límite: 3 enviados cada 15 minutos por dirección y 6 por IP, para
+  que nadie gaste tu cupo de Brevo. En tu compu, sin `BREVO_API_KEY`, no hay límite porque los códigos solo salen en la
+  consola.
 - Cabeceras de seguridad: HSTS, `X-Frame-Options`, `nosniff` y una política de contenido que impide incrustar la app.
 - Los archivos van en un bucket privado de R2, con links firmados que duran 5 minutos.
 - No se guarda la IP ni la ubicación del cliente. De la IP solo queda una huella, un día, para el límite de intentos.
@@ -179,7 +182,8 @@ Con la compu y el celu en el mismo Wi-Fi:
 
 1. Buscá la IP local de tu compu (por ejemplo `192.168.0.15`).
 2. En `.dev.vars`, poné `APP_URL=http://192.168.0.15:3000` y reiniciá `npm run dev`.
-3. Abrí esa misma dirección en la compu y en el celu. El panel también tiene que abrirse desde esa dirección, no desde `localhost`.
+3. Abrí esa misma dirección en la compu y en el celu. Cada dirección guarda su sesión aparte: si entraste al panel por
+   `localhost` y después abrís la IP, te pide el código otra vez.
 
 En `http` los navegadores no dejan usar la cámara ni el micrófono, así que grabar audio o video desde el celu no anda. Elegir fotos y videos de la galería sí. Para probar todo, incluida la grabación, podés abrir un túnel `https` temporal con
 [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/),

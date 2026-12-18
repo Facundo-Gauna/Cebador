@@ -6,13 +6,14 @@ import { randomId } from "@/lib/codes";
 import { getDb } from "./db";
 import { escapeHtml, layout, sendMail } from "./email";
 import { appUrl, waitUntil, type Env } from "./env";
+import { trustedOrigins } from "./origins";
 
 function makeAuth(env: Env) {
   return betterAuth({
     appName: "Cebador",
     baseURL: appUrl(env),
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [appUrl(env)],
+    trustedOrigins: trustedOrigins(env),
     database: drizzleAdapter(getDb(env), {
       provider: "sqlite",
       schema: { user, session, account, verification },
