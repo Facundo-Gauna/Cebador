@@ -113,8 +113,12 @@ export const Select = forwardRef<HTMLSelectElement, ComponentProps<"select">>(fu
   return <select ref={ref} className={cn(field, "min-h-11 pr-8", className)} {...props} />;
 });
 
-export function Label({ className, htmlFor, ...props }: ComponentProps<"label"> & { htmlFor: string }) {
-  return <label htmlFor={htmlFor} className={cn("block text-sm font-medium text-gray-800 mb-1", className)} {...props} />;
+export function Label({ className, htmlFor, children, ...props }: ComponentProps<"label"> & { htmlFor: string }) {
+  return (
+    <label {...props} htmlFor={htmlFor} className={cn("block text-sm font-medium text-gray-800 mb-1", className)}>
+      {children}
+    </label>
+  );
 }
 
 export function Field({

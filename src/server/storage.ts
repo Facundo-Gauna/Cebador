@@ -33,7 +33,7 @@ function s3(env: Env) {
 function objectUrl(env: Env, key: string): URL {
   const bucket = env.R2_BUCKET_NAME || "cebador-archivos";
   return new URL(
-    `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`,
+    `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key.split("/").map((part) => encodeURIComponent(part)).join("/")}`,
   );
 }
 
