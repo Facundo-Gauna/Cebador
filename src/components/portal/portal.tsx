@@ -17,6 +17,7 @@ import { AnswerInput, type NewFile, type ServerFile } from "../answers";
 import { ContentView } from "../content-view";
 import { Markdown } from "../markdown";
 import { QuestionBlock } from "../question-block";
+import { ThemeToggle } from "../theme";
 import { Alert, Button, Checkbox, cn, Logo, Spinner } from "../ui";
 import { CodeEntry } from "./code-entry";
 
@@ -179,7 +180,7 @@ function Consent({ state, onAccepted, onLogout }: { state: PortalState; onAccept
       </div>
       {t.description && <Markdown text={t.description} className="mb-6 text-gray-700" />}
       <h2 className="mb-2 font-semibold">Antes de empezar</h2>
-      <div className="max-h-[50dvh] overflow-y-auto rounded-xl border border-cream-200 bg-white p-4">
+      <div className="max-h-[50dvh] overflow-y-auto rounded-xl border border-cream-200 bg-surface p-4">
         <Markdown text={t.consentText} className="text-gray-700" />
       </div>
       <div className="mt-4">
@@ -440,6 +441,7 @@ function Questionnaire({
           <Logo className="size-8 shrink-0" />
           <p className="min-w-0 flex-1 truncate font-medium text-mate-800">{t.title}</p>
           <SaveBadge state={saver.saveState} uploading={queued.length} />
+          <ThemeToggle className="-mx-1 shrink-0" />
           <button type="button" onClick={onLogout} className="min-h-11 px-2 text-sm text-gray-600">
             Salir
           </button>
@@ -503,7 +505,7 @@ function Questionnaire({
         )}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-cream-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-cream-200 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto flex max-w-2xl gap-3 px-4 py-3">
           <Button
             variant="outline"
@@ -582,7 +584,7 @@ function Review({
             <button
               type="button"
               onClick={() => goTo(i)}
-              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-cream-200 bg-white px-4 py-2 text-left hover:bg-cream-50"
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-cream-200 bg-surface px-4 py-2 text-left hover:bg-cream-50"
             >
               <span>
                 <span className="font-medium">{s.title || `Parte ${i + 1}`}</span>
@@ -592,7 +594,7 @@ function Review({
                   </span>
                 )}
               </span>
-              <span className={missing.length ? "text-red-700" : "text-mate-600"} aria-hidden>
+              <span className={missing.length ? "text-red-700" : "text-mate-700"} aria-hidden>
                 {missing.length ? "!" : total ? "✓" : ""}
               </span>
             </button>

@@ -140,11 +140,11 @@ export function ContentEditor({
       {error && <p className="text-sm text-red-700">{error}</p>}
       {c.attachments.length < 20 && !uploading && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-cream-300 bg-white px-3 text-sm text-mate-800 hover:bg-cream-50">
+          <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-cream-300 bg-surface px-3 text-sm text-mate-800 hover:bg-cream-50">
             + Imagen
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => (void upload(e.target.files?.[0], "image"), (e.target.value = ""))} />
           </label>
-          <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-cream-300 bg-white px-3 text-sm text-mate-800 hover:bg-cream-50">
+          <label className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-cream-300 bg-surface px-3 text-sm text-mate-800 hover:bg-cream-50">
             + Video (hasta {fmtBytes(LIMITS.adminVideoBytes)})
             <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={(e) => (void upload(e.target.files?.[0], "video"), (e.target.value = ""))} />
           </label>

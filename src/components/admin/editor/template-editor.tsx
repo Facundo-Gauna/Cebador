@@ -408,7 +408,7 @@ function SectionEditor({
           ✕
         </button>
       </div>
-      <details className="mb-3 rounded-lg bg-white p-3" open={Boolean(s.description || s.content)}>
+      <details className="mb-3 rounded-lg bg-surface p-3" open={Boolean(s.description || s.content)}>
         <summary className="cursor-pointer text-sm font-medium">Introducción de esta parte</summary>
         <div className="mt-3 space-y-3">
           <Textarea

@@ -26,7 +26,7 @@ export function QuestionBlock({
       id={`question-${q.id}`}
       aria-labelledby={`q-${q.id}-label`}
       className={cn(
-        "scroll-mt-20 rounded-xl border bg-white p-4 sm:p-5",
+        "scroll-mt-20 rounded-xl border bg-surface p-4 sm:p-5",
         error ? "border-red-300 ring-1 ring-red-300" : "border-cream-200",
         info && "bg-cream-50",
       )}

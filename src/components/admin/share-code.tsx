@@ -63,7 +63,7 @@ export function ShareCode({
       <div>
         <p className="mb-1 text-sm text-gray-600">Link (ya trae el código)</p>
         <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 truncate rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm">{link}</code>
+          <code className="min-w-0 flex-1 truncate rounded-lg border border-cream-200 bg-surface px-3 py-2 text-sm">{link}</code>
           <CopyButton text={link} />
         </div>
       </div>

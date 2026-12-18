@@ -235,7 +235,7 @@ export function AssignmentDetail({ id }: { id: string }) {
       )}
 
       {d.consents.length > 0 && (
-        <details className="mb-5 rounded-xl border border-cream-200 bg-white p-4 text-sm">
+        <details className="mb-5 rounded-xl border border-cream-200 bg-surface p-4 text-sm">
           <summary className="cursor-pointer font-medium">
             Aviso aceptado el {fmtDateTime(d.consents[0].acceptedAt)} desde {describeDevice(d.consents[0].device)}
           </summary>
@@ -247,7 +247,7 @@ export function AssignmentDetail({ id }: { id: string }) {
         t.sections.map((s) => (
           <section key={s.id} className="mb-6">
             <h2 className="mb-2 text-lg font-semibold">{s.title || "Sin título"}</h2>
-            <div className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-white">
+            <div className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
               {s.questions
                 .filter((q) => q.type !== "info")
                 .map((q) => {

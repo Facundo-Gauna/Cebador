@@ -13,6 +13,10 @@
   <a href="LICENSE">Licencia MIT</a> · Next.js en Cloudflare Workers · D1 · R2 · Brevo
 </p>
 
+<p align="center">
+  <a href="https://github.com/Facundo-Gauna/Cebador/actions/workflows/ci.yml"><img src="https://github.com/Facundo-Gauna/Cebador/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
 ---
 
 ## Qué es
@@ -55,6 +59,11 @@ texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo se
 - PDF con todas las respuestas y las fotos, armado en el navegador.
 - Medidor del espacio usado en R2, con aviso al 80 % de los 10 GB gratis.
 - Se puede instalar como app (PWA). La ayuda para instalar aparece solo en el panel.
+
+**Para todos**
+
+- Modo claro, oscuro o automático, que sigue al celular o la compu. Se cambia con el botón de arriba (🌓, ☀️, 🌙) o,
+  en el panel, desde **Ajustes**. La elección queda guardada en cada dispositivo.
 
 **Seguridad y privacidad**
 
@@ -197,6 +206,21 @@ pases los 10 GB.
 
 Los demás administradores se agregan desde **Ajustes** en el panel.
 
+### Publicar con GitHub Actions
+
+Después del primer despliegue a mano, GitHub puede publicar solo cada vez que subís cambios a `main`.
+
+1. Asegurate de haber subido `wrangler.jsonc` con tu `database_id` (paso 2).
+2. En Cloudflare, en *My Profile > API Tokens*, creá un token con la plantilla **Edit Cloudflare Workers** y agregale
+   el permiso **Account · D1 · Edit**.
+3. En GitHub, en *Settings > Secrets and variables > Actions*, cargá dos secretos:
+   - `CLOUDFLARE_API_TOKEN`: el token del paso anterior.
+   - `CLOUDFLARE_ACCOUNT_ID`: tu Account ID, que aparece en el panel de Cloudflare.
+4. Listo. Cuando el chequeo de CI pasa en `main`, el flujo **Deploy** aplica las migraciones de la base y publica.
+   También lo podés correr a mano desde la pestaña *Actions*.
+
+Los secretos de la app (los del paso 8) siguen viviendo en Cloudflare: GitHub no los necesita.
+
 ### Límites de los planes gratuitos
 
 - **Workers:** 100.000 pedidos por día.
@@ -210,6 +234,13 @@ Están todas explicadas en [`.env.example`](.env.example). Localmente van en `.d
 repositorio. En Cloudflare se cargan como secretos. Si `BREVO_API_KEY` está vacía, los mails se muestran en la consola.
 Si las variables `R2_*` están vacías, los archivos pasan por el Worker en vez de ir directo a R2, lo que sirve solo
 para desarrollo.
+
+## Integración continua
+
+En cada push y pull request, GitHub Actions corre el lint, el chequeo de tipos, las pruebas y el build completo de
+Cloudflare (`.github/workflows/ci.yml`). Si los flujos todavía están en `setup/github-workflows/`, seguí los pasos de
+[ese README](setup/github-workflows/README.md) para activarlos. Dependabot abre una vez por semana los pedidos
+para actualizar dependencias y acciones.
 
 ## Contribuir
 

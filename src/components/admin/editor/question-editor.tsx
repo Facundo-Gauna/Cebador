@@ -348,7 +348,7 @@ export function QuestionEditor({
 }) {
   const patch = (p: Partial<EditorQuestion>) => onChange({ ...q, ...p });
   return (
-    <div className={cn("rounded-xl border bg-white", error ? "border-red-300" : "border-cream-200")}>
+    <div className={cn("rounded-xl border bg-surface", error ? "border-red-300" : "border-cream-200")}>
       <div className="flex items-center gap-2 px-2 py-2">
         {dragHandle}
         <button type="button" onClick={toggle} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">

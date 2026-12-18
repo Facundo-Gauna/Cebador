@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ThemeToggle } from "../theme";
 import { Alert, Button, Field, Input, Logo } from "../ui";
 
 const MESSAGES: Record<string, string> = {
@@ -67,6 +68,7 @@ export function AdminLogin() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+      <ThemeToggle className="fixed top-3 right-3" />
       <div className="mb-8 flex flex-col items-center text-center">
         <Logo className="mb-3 size-14" />
         <h1 className="text-2xl font-semibold text-mate-800">Cebador</h1>

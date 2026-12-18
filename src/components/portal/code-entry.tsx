@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { ThemeToggle } from "../theme";
 import { Alert, Button, Input, Logo } from "../ui";
 
 const ALPHABET = /[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g;
@@ -52,6 +53,7 @@ export function CodeEntry({ initial, onDone }: { initial: string; onDone: () => 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
+      <ThemeToggle className="fixed top-3 right-3" />
       <div className="mb-8 flex flex-col items-center text-center">
         <Logo className="mb-3 size-16" />
         <h1 className="text-2xl font-semibold text-mate-800">Tu cuestionario</h1>

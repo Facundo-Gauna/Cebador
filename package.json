@@ -49,5 +49,8 @@
     "wrangler": "^4.176.0"
   },
   "description": "Cebador: cuestionarios para clientes con código propio, en Cloudflare Workers, D1 y R2.",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
 }

@@ -32,7 +32,7 @@ export function StorageBar({ storage, detailed }: { storage: Storage | null; det
     <div
       className={cn(
         "mb-5 rounded-xl border p-4 text-sm",
-        storage.warn ? "border-amber-300 bg-amber-50 text-amber-900" : "border-cream-200 bg-white",
+        storage.warn ? "border-amber-300 bg-amber-50 text-amber-900" : "border-cream-200 bg-surface",
       )}
     >
       <div className="mb-2 flex justify-between gap-2">

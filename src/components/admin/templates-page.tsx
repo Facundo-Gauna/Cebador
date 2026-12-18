@@ -69,7 +69,7 @@ export function TemplatesPage() {
         <EmptyState>{showArchived ? "No hay plantillas archivadas." : "Todavía no hay plantillas. Creá la primera."}</EmptyState>
       )}
       {shown.length > 0 && (
-        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-white">
+        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
           {shown.map((t) => (
             <li key={t.id}>
               <Link href={`/admin/plantillas/${t.id}`} className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3 hover:bg-cream-50">

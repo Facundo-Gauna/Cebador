@@ -1,6 +1,16 @@
 @import "tailwindcss";
 
+/* Dark mode follows the "dark" class on <html>, set by the theme script in layout.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
+  /* Card and input background: white in light mode, dark green-gray in dark mode. */
+  --color-surface: #ffffff;
+  /* Button colors that stay the same in both modes, so white text keeps its contrast. */
+  --color-primary: #3f6b3a;
+  --color-primary-hover: #2c4d29;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
   --color-mate-50: #f1f6ee;
   --color-mate-100: #dfeadb;
   --color-mate-200: #bfd5b6;
@@ -21,6 +31,62 @@
 
 :root {
   color-scheme: light;
+  --color-ink: #1f2a1f;
+}
+
+/*
+ * Dark palette. The app's classes use the same color names in both modes; here the
+ * light tints turn into dark surfaces and the dark text shades turn light. Medium
+ * greens (mate-300 to mate-600) and the button colors above stay as they are.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-ink: #e6ece4;
+  --color-surface: #1c241c;
+
+  --color-cream-50: #171e17;
+  --color-cream-100: #111711;
+  --color-cream-200: #2e3a2d;
+  --color-cream-300: #46553f;
+
+  --color-mate-50: #1f3020;
+  --color-mate-100: #26402a;
+  --color-mate-200: #33553a;
+  --color-mate-700: #a9cf98;
+  --color-mate-800: #c4e0b6;
+  --color-mate-900: #dcefd2;
+
+  --color-gray-100: #2a332a;
+  --color-gray-400: #7d897b;
+  --color-gray-500: #a0ab9e;
+  --color-gray-600: #b6c0b4;
+  --color-gray-700: #ccd4ca;
+  --color-gray-800: #dde3db;
+  --color-gray-900: #eef2ec;
+
+  --color-red-50: #3a1d1d;
+  --color-red-100: #4a2222;
+  --color-red-300: #8a3b3b;
+  --color-red-700: #f3a3a3;
+  --color-red-800: #f8c2c2;
+
+  --color-amber-50: #362a12;
+  --color-amber-100: #443414;
+  --color-amber-300: #7c6224;
+  --color-amber-700: #f0c36a;
+  --color-amber-800: #f5d38e;
+  --color-amber-900: #f9e2b3;
+
+  --color-sky-50: #14283a;
+  --color-sky-100: #183149;
+  --color-sky-200: #24476a;
+  --color-sky-700: #8ec6f2;
+  --color-sky-800: #afd6f5;
+  --color-sky-900: #d0e7fa;
+}
+
+html.dark .prose-lite a {
+  color: var(--color-mate-700);
 }
 
 html {
@@ -29,7 +95,7 @@ html {
 
 body {
   background: var(--color-cream-100);
-  color: #1f2a1f;
+  color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
@@ -84,7 +150,7 @@ input[type="range"].slider::-webkit-slider-thumb {
   margin-top: -10px;
   border-radius: 999px;
   background: var(--color-mate-600);
-  border: 3px solid white;
+  border: 3px solid var(--color-surface);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 }
 input[type="range"].slider::-moz-range-thumb {
@@ -92,9 +158,12 @@ input[type="range"].slider::-moz-range-thumb {
   height: 24px;
   border-radius: 999px;
   background: var(--color-mate-600);
-  border: 3px solid white;
+  border: 3px solid var(--color-surface);
 }
 
 dialog::backdrop {
   background: rgb(0 0 0 / 0.4);
+}
+html.dark dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
 }

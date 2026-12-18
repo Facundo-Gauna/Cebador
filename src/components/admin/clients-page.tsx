@@ -54,7 +54,7 @@ export function ClientsPage() {
       )}
       {rows?.length === 0 && <EmptyState>Todavía no cargaste clientes.</EmptyState>}
       {shown.length > 0 && (
-        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-white">
+        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
           {shown.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/clientes/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-cream-50">
@@ -138,7 +138,7 @@ export function ClientDetail({ id }: { id: string }) {
       {d.assignments.length === 0 ? (
         <EmptyState>Este cliente todavía no tiene cuestionarios.</EmptyState>
       ) : (
-        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-white">
+        <ul className="divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
           {d.assignments.map((a) => (
             <li key={a.id}>
               <Link href={`/admin/cuestionarios/${a.id}`} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-3 hover:bg-cream-50">

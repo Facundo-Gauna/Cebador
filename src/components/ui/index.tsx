@@ -36,11 +36,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         size === "sm" && "min-h-9 px-3 text-sm",
         size === "md" && "min-h-11 px-4",
         size === "lg" && "min-h-12 px-5 text-lg",
-        variant === "primary" && "bg-mate-600 text-white hover:bg-mate-700",
+        variant === "primary" && "bg-primary text-white hover:bg-primary-hover",
         variant === "secondary" && "bg-mate-100 text-mate-800 hover:bg-mate-200",
-        variant === "outline" && "border border-cream-300 bg-white text-mate-800 hover:bg-cream-50",
+        variant === "outline" && "border border-cream-300 bg-surface text-mate-800 hover:bg-cream-50",
         variant === "ghost" && "text-mate-700 hover:bg-mate-50",
-        variant === "danger" && "bg-red-700 text-white hover:bg-red-800",
+        variant === "danger" && "bg-danger text-white hover:bg-danger-hover",
         className,
       )}
       {...props}
@@ -61,7 +61,7 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 const field =
-  "w-full rounded-lg border border-cream-300 bg-white px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-400 focus:border-mate-500 focus:outline-none focus:ring-2 focus:ring-mate-200 disabled:bg-cream-50";
+  "w-full rounded-lg border border-cream-300 bg-surface px-3 py-2.5 text-base text-gray-900 placeholder:text-gray-400 focus:border-mate-500 focus:outline-none focus:ring-2 focus:ring-mate-200 disabled:bg-cream-50";
 
 export const Input = forwardRef<HTMLInputElement, ComponentProps<"input">>(function Input(
   { className, ...props },
@@ -143,7 +143,7 @@ export function Checkbox({
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("rounded-xl border border-cream-200 bg-white shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-xl border border-cream-200 bg-surface shadow-sm", className)} {...props} />;
 }
 
 export function Badge({
@@ -222,7 +222,7 @@ export function Dialog({
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cn(
-        "m-auto w-[calc(100%-1.5rem)] rounded-xl bg-white p-0 shadow-xl",
+        "m-auto w-[calc(100%-1.5rem)] rounded-xl bg-surface p-0 shadow-xl",
         wide ? "max-w-2xl" : "max-w-md",
       )}
     >

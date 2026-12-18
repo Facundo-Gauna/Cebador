@@ -21,14 +21,14 @@ export function Preview({ template }: { template: TemplateInput }) {
   const cur = Math.min(step, sections.length - 1);
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border-8 border-gray-800 bg-cream-50">
+    <div className="mx-auto max-w-md rounded-2xl border-8 border-neutral-800 bg-cream-50">
       <div className="h-[70dvh] overflow-y-auto p-4">
         {cur < 0 ? (
           <>
             <h2 className="text-xl font-semibold text-mate-800">{template.title}</h2>
             {template.description && <Markdown text={template.description} className="mt-2 text-gray-700" />}
             <h3 className="mt-4 mb-1 font-semibold">Antes de empezar</h3>
-            <div className="rounded-lg border border-cream-200 bg-white p-3 text-sm">
+            <div className="rounded-lg border border-cream-200 bg-surface p-3 text-sm">
               {template.consentText ? <Markdown text={template.consentText} /> : <p className="text-red-700">Falta el aviso de consentimiento.</p>}
             </div>
           </>
@@ -57,7 +57,7 @@ export function Preview({ template }: { template: TemplateInput }) {
           </>
         )}
       </div>
-      <div className="flex gap-2 border-t border-cream-200 bg-white p-3">
+      <div className="flex gap-2 border-t border-cream-200 bg-surface p-3">
         <Button variant="outline" className="flex-1" disabled={cur < 0} onClick={() => setStep(cur - 1)}>
           Anterior
         </Button>

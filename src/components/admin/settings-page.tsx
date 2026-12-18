@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
+import { ThemePicker } from "../theme";
 import { Alert, Button, Card, Field, Input, Spinner } from "../ui";
 import { InstallHelp } from "./install-help";
 import { PageHeader } from "./shell";
@@ -45,7 +46,7 @@ export function SettingsPage() {
           <Spinner />
         </div>
       ) : (
-        <ul className="mb-4 divide-y divide-cream-100 rounded-xl border border-cream-200 bg-white">
+        <ul className="mb-4 divide-y divide-cream-100 rounded-xl border border-cream-200 bg-surface">
           {admins.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
@@ -116,6 +117,12 @@ export function SettingsPage() {
 
       <h2 className="mb-2 text-lg font-semibold">Espacio</h2>
       <StorageBar storage={storage} detailed />
+
+      <h2 className="mt-8 mb-2 text-lg font-semibold">Apariencia</h2>
+      <p className="mb-3 text-sm text-gray-600">
+        Se guarda en este dispositivo. En automático sigue el modo claro u oscuro del celu o la compu.
+      </p>
+      <ThemePicker />
     </div>
   );
 }

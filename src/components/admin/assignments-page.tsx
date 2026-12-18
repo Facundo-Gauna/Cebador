@@ -73,7 +73,7 @@ export function AssignmentsPage() {
               key={s}
               type="button"
               onClick={() => setStatus(status === s ? "" : s)}
-              className={`rounded-xl border p-3 text-left ${status === s ? "border-mate-500 bg-mate-50" : "border-cream-200 bg-white"}`}
+              className={`rounded-xl border p-3 text-left ${status === s ? "border-mate-500 bg-mate-50" : "border-cream-200 bg-surface"}`}
             >
               <p className="text-2xl font-semibold">{counts[s] ?? 0}</p>
               <p className="text-sm text-gray-600">{STATUS_LABELS[s]}</p>
@@ -114,7 +114,7 @@ export function AssignmentsPage() {
       {rows && rows.length > 0 && shown.length === 0 && <EmptyState>No hay cuestionarios con ese filtro.</EmptyState>}
 
       {shown.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-cream-200 bg-white">
+        <div className="overflow-hidden rounded-xl border border-cream-200 bg-surface">
           <table className="w-full text-sm">
             <thead className="hidden bg-cream-50 text-left text-gray-600 sm:table-header-group">
               <tr>

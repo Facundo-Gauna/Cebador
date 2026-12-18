@@ -170,7 +170,7 @@ function OptionCard({
       onClick={onClick}
       className={cn(
         "flex min-h-12 w-full items-center gap-3 rounded-lg border px-4 py-2.5 text-left transition-colors",
-        selected ? "border-mate-600 bg-mate-50 ring-1 ring-mate-600" : "border-cream-300 bg-white hover:bg-cream-50",
+        selected ? "border-mate-600 bg-mate-50 ring-1 ring-mate-600" : "border-cream-300 bg-surface hover:bg-cream-50",
       )}
     >
       <span
@@ -181,7 +181,7 @@ function OptionCard({
           selected ? "border-mate-600 bg-mate-600 text-white" : "border-gray-400",
         )}
       >
-        {selected && (multi ? "✓" : <span className="size-2 rounded-full bg-white" />)}
+        {selected && (multi ? "✓" : <span className="size-2 rounded-full bg-surface" />)}
       </span>
       <span>{label}</span>
     </button>
@@ -291,7 +291,7 @@ function YesNo({ question: q, value, onChange, disabled }: AnswerProps) {
           onClick={() => onChange(val as boolean)}
           className={cn(
             "min-h-14 rounded-lg border text-lg font-medium transition-colors",
-            value === val ? "border-mate-600 bg-mate-600 text-white" : "border-cream-300 bg-white hover:bg-cream-50",
+            value === val ? "border-mate-600 bg-mate-600 text-white" : "border-cream-300 bg-surface hover:bg-cream-50",
           )}
         >
           {label as string}
@@ -374,7 +374,7 @@ function SortableRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex min-h-12 items-center gap-2 rounded-lg border border-cream-300 bg-white pl-3",
+        "flex min-h-12 items-center gap-2 rounded-lg border border-cream-300 bg-surface pl-3",
         isDragging && "z-10 shadow-lg ring-2 ring-mate-400",
       )}
     >
@@ -484,7 +484,7 @@ function FileList({
   return (
     <ul className={cn("mt-3 gap-2", kind === "photo" ? "grid grid-cols-2 sm:grid-cols-3" : "space-y-2")}>
       {ready.map((f) => (
-        <li key={f.id} className="relative rounded-lg border border-cream-200 bg-white p-2">
+        <li key={f.id} className="relative rounded-lg border border-cream-200 bg-surface p-2">
           {kind === "photo" && fileBase && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`${fileBase}/${f.id}`} alt="Foto subida" className="aspect-square w-full rounded object-cover" loading="lazy" />
@@ -673,7 +673,7 @@ function RecordAnswer(p: AnswerProps & { kind: "audio" | "video" }) {
           {canRecord &&
             (recording ? (
               <Button type="button" variant="danger" size="lg" className="w-full" onClick={() => recRef.current?.stop()}>
-                <span className="size-3 animate-pulse rounded-full bg-white" /> Detener · {fmtDuration(elapsed)} /{" "}
+                <span className="size-3 animate-pulse rounded-full bg-surface" /> Detener · {fmtDuration(elapsed)} /{" "}
                 {fmtDuration(maxSec * 1000)}
               </Button>
             ) : (
@@ -682,7 +682,7 @@ function RecordAnswer(p: AnswerProps & { kind: "audio" | "video" }) {
               </Button>
             ))}
           {!recording && (
-            <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-cream-300 bg-white px-4 text-sm text-mate-800 hover:bg-cream-50">
+            <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-cream-300 bg-surface px-4 text-sm text-mate-800 hover:bg-cream-50">
               {kind === "audio" ? "Subir un audio grabado con otra app" : "Elegir un video de la galería"}
               <input
                 type="file"
