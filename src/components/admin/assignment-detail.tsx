@@ -123,7 +123,7 @@ export function AssignmentDetail({ id }: { id: string }) {
         <Badge tone={STATUS_TONES[a.status]}>{STATUS_LABELS[a.status]}</Badge>
       </PageHeader>
 
-      <div className="mb-5 grid gap-4 md:grid-cols-[1fr_auto]">
+      <div className="mb-5 grid items-start gap-4 md:grid-cols-[1fr_auto]">
         <Card className="p-4 text-sm">
           <p className="mb-2 text-base font-medium">
             {t.title} <span className="text-gray-500">· versión {a.templateVersion}</span>

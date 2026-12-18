@@ -11,8 +11,12 @@ export function formatAnswer(q: Question, v: AnswerValue | undefined): string {
       const c = q.config as QuestionConfig<"number">;
       return `${String(v).replace(".", ",")}${c.unit ? ` ${c.unit}` : ""}`;
     }
-    case "slider":
-      return String(v).replace(".", ",");
+    case "slider": {
+      // Show the scale too, so "8" reads as "8 (de 0 a 10)".
+      const c = q.config as QuestionConfig<"slider">;
+      const n = (x: number) => String(x).replace(".", ",");
+      return `${n(v as number)} (de ${n(c.min)} a ${n(c.max)})`;
+    }
     case "yes_no": {
       const c = q.config as QuestionConfig<"yes_no">;
       return v === true ? c.yesLabel : v === false ? c.noLabel : "";
