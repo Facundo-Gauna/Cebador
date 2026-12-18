@@ -1,7 +1,8 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { assignments, templates, user } from "@/db/schema";
+import { templates, user } from "@/db/schema";
 import { randomId } from "@/lib/codes";
+import { assignmentCount } from "@/server/counts";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
 import { json, readJson, requireAdmin, route } from "@/server/http";
@@ -21,7 +22,7 @@ export const GET = route(async (req) => {
       archived: templates.archived,
       updatedAt: templates.updatedAt,
       updatedByName: user.name,
-      assignments: sql<number>`(select count(*) from ${assignments} where ${assignments.templateId} = ${templates.id})`,
+      assignments: assignmentCount("templates"),
     })
     .from(templates)
     .leftJoin(user, eq(user.id, templates.updatedBy))

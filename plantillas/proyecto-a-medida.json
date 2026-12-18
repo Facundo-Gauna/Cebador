@@ -1,0 +1,561 @@
+{
+  "title": "Relevamiento para un proyecto de software a medida",
+  "description": "¡Hola! Con estas preguntas entiendo qué necesitás antes de la primera reunión, así no perdemos tiempo y llego con una propuesta concreta.\n\nNo hace falta saber de tecnología: contalo con tus palabras. Podés responder de a poco, **todo se guarda solo**.",
+  "consentText": "Uso tus respuestas, capturas y audios solo para entender tu proyecto y preparar el presupuesto. No los comparto con nadie fuera del equipo que trabaja en tu propuesta. Podés pedirme que los borre cuando quieras.",
+  "sections": [
+    {
+      "id": "sws1",
+      "title": "Sobre vos y tu negocio",
+      "description": "Para saber con quién hablo.",
+      "content": null,
+      "questions": [
+        {
+          "id": "swq1",
+          "type": "short_text",
+          "prompt": "¿Cómo te llamás?",
+          "help": "",
+          "required": true,
+          "config": {
+            "placeholder": "Nombre y apellido"
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq2",
+          "type": "short_text",
+          "prompt": "¿Cómo se llama tu empresa o proyecto?",
+          "help": "",
+          "required": false,
+          "config": {},
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq3",
+          "type": "single_choice",
+          "prompt": "¿A qué se dedica tu negocio?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Comercio o tienda"
+              },
+              {
+                "id": "o2",
+                "label": "Servicios profesionales"
+              },
+              {
+                "id": "o3",
+                "label": "Salud"
+              },
+              {
+                "id": "o4",
+                "label": "Educación"
+              },
+              {
+                "id": "o5",
+                "label": "Gastronomía"
+              },
+              {
+                "id": "o6",
+                "label": "Industria o logística"
+              }
+            ],
+            "allowOther": true
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq4",
+          "type": "single_choice",
+          "prompt": "¿Cuántas personas trabajan con vos?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Solo yo"
+              },
+              {
+                "id": "o2",
+                "label": "De 2 a 10"
+              },
+              {
+                "id": "o3",
+                "label": "De 11 a 50"
+              },
+              {
+                "id": "o4",
+                "label": "Más de 50"
+              }
+            ]
+          },
+          "content": null,
+          "condition": null
+        }
+      ]
+    },
+    {
+      "id": "sws2",
+      "title": "El problema",
+      "description": "",
+      "content": {
+        "text": "Esta es la parte más importante. Contame **qué te molesta hoy** o qué querés lograr, aunque no sepas cómo se resuelve.",
+        "attachments": []
+      },
+      "questions": [
+        {
+          "id": "swq5",
+          "type": "long_text",
+          "prompt": "¿Qué problema querés resolver o qué querés lograr?",
+          "help": "Por ejemplo: «Perdemos turnos porque los anotamos en un cuaderno» o «Quiero vender online».",
+          "required": true,
+          "config": {
+            "maxLength": 3000
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq6",
+          "type": "multiple_choice",
+          "prompt": "¿Cómo lo hacen hoy?",
+          "help": "Marcá todo lo que usen.",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Papel o cuaderno"
+              },
+              {
+                "id": "o2",
+                "label": "Excel o Google Sheets"
+              },
+              {
+                "id": "o3",
+                "label": "WhatsApp"
+              },
+              {
+                "id": "o4",
+                "label": "Un sistema que no nos convence"
+              },
+              {
+                "id": "o5",
+                "label": "Todavía no lo hacemos"
+              }
+            ],
+            "allowOther": true,
+            "minSelected": 1
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq7",
+          "type": "long_text",
+          "prompt": "¿Qué no te gusta del sistema que usan ahora?",
+          "help": "",
+          "required": true,
+          "config": {
+            "maxLength": 2000
+          },
+          "content": null,
+          "condition": {
+            "questionId": "swq6",
+            "op": "contains",
+            "value": "o4"
+          }
+        },
+        {
+          "id": "swq8",
+          "type": "photo",
+          "prompt": "Si podés, mandame capturas o fotos de lo que usan hoy",
+          "help": "Planillas, pantallas del sistema actual o formularios en papel.",
+          "required": false,
+          "config": {
+            "maxFiles": 5
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq9",
+          "type": "audio",
+          "prompt": "¿Preferís contarlo hablando? Grabá un audio",
+          "help": "Opcional. Hasta 5 minutos.",
+          "required": false,
+          "config": {
+            "maxDurationSec": 300,
+            "maxFiles": 1
+          },
+          "content": null,
+          "condition": null
+        }
+      ]
+    },
+    {
+      "id": "sws3",
+      "title": "Qué necesitás",
+      "description": "",
+      "content": null,
+      "questions": [
+        {
+          "id": "swq10",
+          "type": "single_choice",
+          "prompt": "¿Qué te imaginás?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Una página web para mostrar mi negocio"
+              },
+              {
+                "id": "o2",
+                "label": "Un sistema web que se usa desde el navegador"
+              },
+              {
+                "id": "o3",
+                "label": "Una app para el celular"
+              },
+              {
+                "id": "o4",
+                "label": "Web y app"
+              },
+              {
+                "id": "o5",
+                "label": "No sé, recomendame vos"
+              }
+            ]
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq11",
+          "type": "multiple_choice",
+          "prompt": "¿Quiénes lo van a usar?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Yo"
+              },
+              {
+                "id": "o2",
+                "label": "Mi equipo"
+              },
+              {
+                "id": "o3",
+                "label": "Mis clientes"
+              },
+              {
+                "id": "o4",
+                "label": "Proveedores o socios"
+              }
+            ],
+            "minSelected": 1
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq12",
+          "type": "number",
+          "prompt": "¿Cuántas personas lo usarían más o menos?",
+          "help": "",
+          "required": false,
+          "config": {
+            "min": 1,
+            "integer": true,
+            "unit": "personas"
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq13",
+          "type": "multiple_choice",
+          "prompt": "¿Qué funciones necesitás?",
+          "help": "Elegí las que se te ocurran, después lo afinamos juntos.",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Usuarios con contraseña"
+              },
+              {
+                "id": "o2",
+                "label": "Turnos o reservas"
+              },
+              {
+                "id": "o3",
+                "label": "Cobros online"
+              },
+              {
+                "id": "o4",
+                "label": "Facturación"
+              },
+              {
+                "id": "o5",
+                "label": "Stock o inventario"
+              },
+              {
+                "id": "o6",
+                "label": "Reportes y estadísticas"
+              },
+              {
+                "id": "o7",
+                "label": "Avisos por mail o WhatsApp"
+              },
+              {
+                "id": "o8",
+                "label": "Conectarse con otro sistema"
+              }
+            ],
+            "allowOther": true,
+            "minSelected": 1
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq14",
+          "type": "single_choice",
+          "prompt": "¿Con qué querés cobrar?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Mercado Pago"
+              },
+              {
+                "id": "o2",
+                "label": "Tarjeta con otra pasarela"
+              },
+              {
+                "id": "o3",
+                "label": "Transferencia"
+              },
+              {
+                "id": "o4",
+                "label": "No sé todavía"
+              }
+            ]
+          },
+          "content": null,
+          "condition": {
+            "questionId": "swq13",
+            "op": "contains",
+            "value": "o3"
+          }
+        },
+        {
+          "id": "swq15",
+          "type": "long_text",
+          "prompt": "¿Con qué sistema se tiene que conectar?",
+          "help": "Por ejemplo: Tango, AFIP, Tiendanube, Google Calendar.",
+          "required": true,
+          "config": {
+            "maxLength": 1000
+          },
+          "content": null,
+          "condition": {
+            "questionId": "swq13",
+            "op": "contains",
+            "value": "o8"
+          }
+        },
+        {
+          "id": "swq16",
+          "type": "ranking",
+          "prompt": "Ordená lo que más te importa",
+          "help": "Arriba va lo más importante.",
+          "required": true,
+          "config": {
+            "items": [
+              {
+                "id": "o1",
+                "label": "Precio"
+              },
+              {
+                "id": "o2",
+                "label": "Que esté rápido"
+              },
+              {
+                "id": "o3",
+                "label": "Que sea fácil de usar"
+              },
+              {
+                "id": "o4",
+                "label": "Diseño"
+              },
+              {
+                "id": "o5",
+                "label": "Que pueda crecer con el negocio"
+              }
+            ]
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq17",
+          "type": "long_text",
+          "prompt": "¿Hay alguna web o app que te guste como ejemplo?",
+          "help": "Pegá los links y contame qué te gusta de cada una.",
+          "required": false,
+          "config": {
+            "maxLength": 2000
+          },
+          "content": null,
+          "condition": null
+        }
+      ]
+    },
+    {
+      "id": "sws4",
+      "title": "Plazos y presupuesto",
+      "description": "Con esto armo una propuesta que te sirva de verdad.",
+      "content": null,
+      "questions": [
+        {
+          "id": "swq18",
+          "type": "yes_no",
+          "prompt": "¿Tenés una fecha límite?",
+          "help": "",
+          "required": true,
+          "config": {},
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq19",
+          "type": "date",
+          "prompt": "¿Para cuándo lo necesitás?",
+          "help": "",
+          "required": true,
+          "config": {},
+          "content": null,
+          "condition": {
+            "questionId": "swq18",
+            "op": "eq",
+            "value": true
+          }
+        },
+        {
+          "id": "swq20",
+          "type": "slider",
+          "prompt": "¿Qué tan urgente es?",
+          "help": "",
+          "required": true,
+          "config": {
+            "min": 1,
+            "max": 5,
+            "step": 1,
+            "minLabel": "Puede esperar",
+            "maxLabel": "Lo necesito ya"
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq21",
+          "type": "single_choice",
+          "prompt": "¿Cuánto pensabas invertir?",
+          "help": "Es para proponerte algo que entre en tu presupuesto. Si no sabés, está bien.",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Menos de USD 1.000"
+              },
+              {
+                "id": "o2",
+                "label": "De USD 1.000 a 3.000"
+              },
+              {
+                "id": "o3",
+                "label": "De USD 3.000 a 10.000"
+              },
+              {
+                "id": "o4",
+                "label": "Más de USD 10.000"
+              },
+              {
+                "id": "o5",
+                "label": "No sé todavía"
+              }
+            ]
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq22",
+          "type": "yes_no",
+          "prompt": "¿Ya tenés dominio, hosting o cuentas en tiendas de apps?",
+          "help": "",
+          "required": false,
+          "config": {},
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq23",
+          "type": "yes_no",
+          "prompt": "¿Vas a querer que lo mantenga después de entregado?",
+          "help": "Arreglos, cambios chicos y actualizaciones por un abono mensual.",
+          "required": true,
+          "config": {},
+          "content": null,
+          "condition": null
+        }
+      ]
+    },
+    {
+      "id": "sws5",
+      "title": "Para cerrar",
+      "description": "",
+      "content": null,
+      "questions": [
+        {
+          "id": "swq24",
+          "type": "long_text",
+          "prompt": "¿Algo más que quieras contarme?",
+          "help": "",
+          "required": false,
+          "config": {},
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "swq25",
+          "type": "video",
+          "prompt": "Si querés, mostrame en un video corto cómo trabajan hoy",
+          "help": "Opcional. Hasta 1 minuto.",
+          "required": false,
+          "config": {
+            "maxDurationSec": 60,
+            "maxFiles": 1
+          },
+          "content": null,
+          "condition": null
+        }
+      ]
+    }
+  ]
+}

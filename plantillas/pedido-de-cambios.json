@@ -1,0 +1,243 @@
+{
+  "title": "Pedido de cambios en un sistema existente",
+  "description": "Para pedirme mejoras, cambios o reportar un problema en un sistema que ya está andando. Una respuesta por pedido.",
+  "consentText": "Uso lo que mandes solo para analizar el pedido y presupuestarlo. Si las capturas muestran datos de tus clientes, tapalos antes de subirlas o avisame y los borro.",
+  "sections": [
+    {
+      "id": "pcs1",
+      "title": "El pedido",
+      "description": "",
+      "content": null,
+      "questions": [
+        {
+          "id": "pcq1",
+          "type": "short_text",
+          "prompt": "¿Cómo te llamás?",
+          "help": "",
+          "required": true,
+          "config": {
+            "placeholder": "Nombre y apellido"
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "pcq2",
+          "type": "single_choice",
+          "prompt": "¿Qué tipo de pedido es?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Algo anda mal"
+              },
+              {
+                "id": "o2",
+                "label": "Un cambio en algo que ya existe"
+              },
+              {
+                "id": "o3",
+                "label": "Una función nueva"
+              },
+              {
+                "id": "o4",
+                "label": "Una consulta"
+              }
+            ]
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "pcq3",
+          "type": "short_text",
+          "prompt": "Ponele un título corto",
+          "help": "Por ejemplo: «No llegan los mails de confirmación».",
+          "required": true,
+          "config": {
+            "maxLength": 120
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "pcq4",
+          "type": "long_text",
+          "prompt": "Contame qué pasa o qué necesitás",
+          "help": "",
+          "required": true,
+          "config": {
+            "maxLength": 4000
+          },
+          "content": null,
+          "condition": null
+        }
+      ]
+    },
+    {
+      "id": "pcs2",
+      "title": "Si algo anda mal",
+      "description": "Estos datos me ahorran mucho tiempo para encontrar la falla.",
+      "content": null,
+      "questions": [
+        {
+          "id": "pcq5",
+          "type": "long_text",
+          "prompt": "¿Qué pasos hiciste hasta que apareció el problema?",
+          "help": "Uno por línea: entré a…, toqué…, apareció…",
+          "required": true,
+          "config": {
+            "maxLength": 3000
+          },
+          "content": null,
+          "condition": {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        },
+        {
+          "id": "pcq6",
+          "type": "single_choice",
+          "prompt": "¿Desde dónde lo usabas?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Computadora"
+              },
+              {
+                "id": "o2",
+                "label": "Celular Android"
+              },
+              {
+                "id": "o3",
+                "label": "iPhone"
+              },
+              {
+                "id": "o4",
+                "label": "Tablet"
+              }
+            ]
+          },
+          "content": null,
+          "condition": {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        },
+        {
+          "id": "pcq7",
+          "type": "single_choice",
+          "prompt": "¿Cada cuánto pasa?",
+          "help": "",
+          "required": true,
+          "config": {
+            "options": [
+              {
+                "id": "o1",
+                "label": "Siempre"
+              },
+              {
+                "id": "o2",
+                "label": "A veces"
+              },
+              {
+                "id": "o3",
+                "label": "Pasó una sola vez"
+              }
+            ]
+          },
+          "content": null,
+          "condition": {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        },
+        {
+          "id": "pcq8",
+          "type": "photo",
+          "prompt": "Capturas de pantalla del problema",
+          "help": "",
+          "required": false,
+          "config": {
+            "maxFiles": 5
+          },
+          "content": null,
+          "condition": {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        },
+        {
+          "id": "pcq9",
+          "type": "video",
+          "prompt": "O grabá la pantalla mientras pasa",
+          "help": "Hasta 1 minuto.",
+          "required": false,
+          "config": {
+            "maxDurationSec": 60,
+            "maxFiles": 1
+          },
+          "content": null,
+          "condition": {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pcs3",
+      "title": "Prioridad",
+      "description": "",
+      "content": null,
+      "questions": [
+        {
+          "id": "pcq10",
+          "type": "slider",
+          "prompt": "¿Cuánto te afecta?",
+          "help": "",
+          "required": true,
+          "config": {
+            "min": 1,
+            "max": 5,
+            "step": 1,
+            "minLabel": "Es un detalle",
+            "maxLabel": "No puedo trabajar"
+          },
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "pcq11",
+          "type": "date",
+          "prompt": "¿Para cuándo lo necesitarías?",
+          "help": "",
+          "required": false,
+          "config": {},
+          "content": null,
+          "condition": null
+        },
+        {
+          "id": "pcq12",
+          "type": "long_text",
+          "prompt": "¿Algo más?",
+          "help": "",
+          "required": false,
+          "config": {},
+          "content": null,
+          "condition": null
+        }
+      ]
+    }
+  ]
+}

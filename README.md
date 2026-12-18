@@ -76,6 +76,18 @@ texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo se
   queda como registro revocado.
 - Una tarea diaria limpia sesiones vencidas, intentos viejos y subidas que quedaron a medias.
 
+## Plantillas de ejemplo
+
+En `plantillas/` hay dos plantillas listas para relevar proyectos de software:
+
+- **Relevamiento para un proyecto de software a medida:** el negocio, el problema (con capturas y audio), qué
+  necesita, funciones, plazos y presupuesto. Tiene preguntas que aparecen según lo que contesta el cliente.
+- **Pedido de cambios en un sistema existente:** para clientes que ya tienen el sistema. Si eligen "algo anda mal",
+  aparecen las preguntas para reportar el error con pasos, capturas y video.
+
+`npm run plantillas:cargar` las suma al panel como borrador, con ids nuevos, así que podés correrlo más de una vez.
+Para sumar una plantilla propia, guardá su JSON en esa carpeta.
+
 ## Tecnología
 
 | Parte | Qué se usa |
@@ -99,7 +111,8 @@ src/
   lib/            lógica compartida: tipos de pregunta, validación, códigos, subidas
   server/         lógica del servidor: login, códigos, almacenamiento, mails, limpieza
 migrations/       SQL de la base de datos
-scripts/          alta de administradores e íconos
+plantillas/       plantillas de ejemplo para relevar proyectos de software
+scripts/          alta de administradores, carga de plantillas e íconos
 worker.ts         entrada del Worker (agrega la tarea diaria)
 wrangler.jsonc    configuración de Cloudflare
 ```
@@ -124,7 +137,10 @@ npm run db:migrate:local
 # 3. Tu usuario de administrador
 npm run admin:add -- vos@ejemplo.com "Tu Nombre"
 
-# 4. Arrancar
+# 4. (Opcional) Plantillas de ejemplo
+npm run plantillas:cargar
+
+# 5. Arrancar
 npm run dev
 ```
 
@@ -156,6 +172,7 @@ Comandos útiles:
 | `npm run lint` | ESLint |
 | `npm run db:generate` | Genera una migración nueva después de cambiar `src/db/schema.ts` |
 | `npm run admin:add -- mail "Nombre" [--remote]` | Agrega un administrador |
+| `npm run plantillas:cargar [-- nombre] [--remote]` | Carga las plantillas de `plantillas/` como borrador |
 
 ## Publicar en Cloudflare
 
@@ -200,6 +217,7 @@ pases los 10 GB.
    ```bash
    npm run db:migrate:remote
    npm run admin:add -- vos@ejemplo.com "Tu Nombre" --remote
+   npm run plantillas:cargar -- --remote   # opcional: plantillas de ejemplo
    ```
 
 10. **Despliegue final.** Corré `npm run deploy` otra vez y entrá a `/admin`.
