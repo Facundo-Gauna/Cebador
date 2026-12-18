@@ -76,6 +76,7 @@ export async function portalState(db: DB, ctx: PortalContext) {
   ]);
   return {
     status: ctx.status,
+    ref: ctx.assignment.codeLast4,
     clientName: client?.name ?? "",
     submittedAt: ctx.assignment.submittedAt,
     consentAcceptedAt: consent?.acceptedAt ?? null,

@@ -1,0 +1,140 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Alert, Button, Field, Input, Logo } from "../ui";
+
+const MESSAGES: Record<string, string> = {
+  INVALID_OTP: "El código no es correcto.",
+  OTP_EXPIRED: "El código venció. Pedí uno nuevo.",
+  TOO_MANY_ATTEMPTS: "Hubo demasiados intentos. Pedí un código nuevo.",
+  INVALID_EMAIL: "Ese mail no es válido.",
+};
+
+async function authPost(path: string, body: unknown) {
+  let res: Response;
+  try {
+    res = await fetch(`/api/auth${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new Error("No hay conexión. Revisá internet y probá de nuevo.");
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    if (res.status === 429) throw new Error("Hubo demasiados intentos. Esperá un rato y probá de nuevo.");
+    throw new Error(MESSAGES[data.code ?? ""] ?? "No se pudo ingresar. Probá de nuevo.");
+  }
+}
+
+/** Admin sign-in: email, then the 6-digit code that arrives by mail. */
+export function AdminLogin() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await authPost("/email-otp/send-verification-otp", { email: email.trim().toLowerCase(), type: "sign-in" });
+      setStep("code");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await authPost("/sign-in/email-otp", { email: email.trim().toLowerCase(), otp });
+      const next = new URLSearchParams(window.location.search).get("volver");
+      router.replace(next?.startsWith("/admin") ? next : "/admin");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <Logo className="mb-3 size-14" />
+        <h1 className="text-2xl font-semibold text-mate-800">Cebador</h1>
+        <p className="text-gray-600">Panel de administración</p>
+      </div>
+      {step === "email" ? (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <Field label="Tu mail" htmlFor="email">
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              autoFocus
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          {error && <Alert tone="error">{error}</Alert>}
+          <Button type="submit" className="w-full" size="lg" loading={busy}>
+            Mandarme un código
+          </Button>
+        </form>
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void verify();
+          }}
+        >
+          <p className="text-sm text-gray-700">
+            Si <strong>{email}</strong> es un administrador, le llega un código de 6 números. Vence en 5 minutos.
+          </p>
+          <Field label="Código" htmlFor="otp">
+            <Input
+              id="otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              required
+              autoFocus
+              className="text-center font-mono text-2xl tracking-[0.5em]"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            />
+          </Field>
+          {error && <Alert tone="error">{error}</Alert>}
+          <Button type="submit" className="w-full" size="lg" loading={busy} disabled={otp.length !== 6}>
+            Ingresar
+          </Button>
+          <div className="flex justify-between text-sm">
+            <button type="button" className="min-h-11 text-mate-700" onClick={() => setStep("email")}>
+              Cambiar mail
+            </button>
+            <button type="button" className="min-h-11 text-mate-700" disabled={busy} onClick={send}>
+              Reenviar código
+            </button>
+          </div>
+        </form>
+      )}
+    </main>
+  );
+}

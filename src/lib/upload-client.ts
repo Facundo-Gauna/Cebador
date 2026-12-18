@@ -172,9 +172,14 @@ export class UploadQueue {
   private listeners = new Set<Listener>();
   private running = false;
   private snapshot: QueueItem[] = [];
-  onUploaded: (item: QueueItem, serverId: string) => void = () => {};
+  private onUploaded: (item: QueueItem, serverId: string) => void = () => {};
 
   constructor(private owner: string) {}
+
+  /** Called after each file finishes uploading. */
+  setOnUploaded(fn: (item: QueueItem, serverId: string) => void) {
+    this.onUploaded = fn;
+  }
 
   async load() {
     try {

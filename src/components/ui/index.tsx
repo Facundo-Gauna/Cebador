@@ -157,9 +157,11 @@ export function Badge({
 export function Alert({
   tone = "info",
   children,
+  className,
 }: {
   tone?: "info" | "error" | "success" | "warning";
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <div
@@ -170,6 +172,7 @@ export function Alert({
         tone === "error" && "bg-red-50 text-red-800",
         tone === "success" && "bg-mate-50 text-mate-800",
         tone === "warning" && "bg-amber-50 text-amber-900",
+        className,
       )}
     >
       {children}

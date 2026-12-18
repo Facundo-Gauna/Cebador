@@ -23,14 +23,7 @@ export type AssignmentStatus =
   | "revoked"
   | "expired";
 
-export const STATUS_LABELS: Record<AssignmentStatus, string> = {
-  pending: "Pendiente",
-  in_progress: "En curso",
-  submitted: "Enviado",
-  reopened: "Reabierto",
-  revoked: "Revocado",
-  expired: "Vencido",
-};
+export { STATUS_LABELS } from "@/lib/status";
 
 export const WRITABLE: AssignmentStatus[] = ["pending", "in_progress", "reopened"];
 
