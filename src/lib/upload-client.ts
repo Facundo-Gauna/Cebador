@@ -167,6 +167,13 @@ type Listener = () => void;
  * the phone and continue when the client comes back to the tab, even after
  * closing it. One file uploads at a time to go easy on slow connections.
  */
+/** crypto.randomUUID only exists on https or localhost; a phone on the local network uses plain http. */
+function localId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export class UploadQueue {
   private items = new Map<string, QueueItem>();
   private listeners = new Set<Listener>();
@@ -216,7 +223,7 @@ export class UploadQueue {
   async add(input: Pick<QueueItem, "questionId" | "kind" | "mime" | "bytes" | "durationMs" | "blob">) {
     const item: QueueItem = {
       ...input,
-      localId: crypto.randomUUID(),
+      localId: localId(),
       owner: this.owner,
       state: { parts: [] },
       status: "queued",

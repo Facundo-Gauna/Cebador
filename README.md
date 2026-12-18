@@ -124,6 +124,18 @@ Abrí <http://localhost:3000/admin>, poné tu mail y buscá el código de 6 núm
 Para probarlo como corre en Cloudflare, cambiá `APP_URL` a `http://localhost:8787` en `.dev.vars` y corré
 `npm run preview`.
 
+### Probar desde el celular
+
+Con la compu y el celu en el mismo Wi-Fi:
+
+1. Buscá la IP local de tu compu (por ejemplo `192.168.0.15`).
+2. En `.dev.vars`, poné `APP_URL=http://192.168.0.15:3000` y reiniciá `npm run dev`.
+3. Abrí esa misma dirección en la compu y en el celu. El panel también tiene que abrirse desde esa dirección, no desde `localhost`.
+
+En `http` los navegadores no dejan usar la cámara ni el micrófono, así que grabar audio o video desde el celu no anda. Elegir fotos y videos de la galería sí. Para probar todo, incluida la grabación, podés abrir un túnel `https` temporal con
+[cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/),
+que no pide cuenta: corré `cloudflared tunnel --url http://localhost:3000`, poné la dirección `https://….trycloudflare.com` que te muestra en `APP_URL`, reiniciá `npm run dev` y abrí esa dirección. Mientras el túnel esté abierto, cualquiera con el link puede entrar.
+
 Comandos útiles:
 
 | Comando | Qué hace |
