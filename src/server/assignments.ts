@@ -1,0 +1,168 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { answerFiles, answers, assignments, consents } from "@/db/schema";
+import {
+  codeFingerprint,
+  decryptCode,
+  encryptCode,
+  formatCode,
+  generateCode,
+  randomId,
+} from "@/lib/codes";
+import type { TemplateSnapshot } from "@/lib/questions";
+import type { DB } from "./db";
+import { appUrl, type Env } from "./env";
+import { HttpError } from "./http";
+import { abortMultipart, deleteObjects } from "./storage";
+import { snapshotTemplate } from "./templates";
+
+export type AssignmentStatus =
+  | "pending"
+  | "in_progress"
+  | "submitted"
+  | "reopened"
+  | "revoked"
+  | "expired";
+
+export const STATUS_LABELS: Record<AssignmentStatus, string> = {
+  pending: "Pendiente",
+  in_progress: "En curso",
+  submitted: "Enviado",
+  reopened: "Reabierto",
+  revoked: "Revocado",
+  expired: "Vencido",
+};
+
+export const WRITABLE: AssignmentStatus[] = ["pending", "in_progress", "reopened"];
+
+export type AssignmentRow = typeof assignments.$inferSelect;
+
+/** Status taking the expiry date into account. */
+export function effectiveStatus(a: Pick<AssignmentRow, "status" | "expiresAt">, now = Date.now()): AssignmentStatus {
+  const s = a.status as AssignmentStatus;
+  if (WRITABLE.includes(s) && a.expiresAt && a.expiresAt.getTime() < now) return "expired";
+  return s;
+}
+
+export function portalLink(env: Env, code: string): string {
+  // The code goes in the fragment: browsers never send it to the server or logs.
+  return `${appUrl(env)}/r#${formatCode(code)}`;
+}
+
+export async function createAssignment(
+  db: DB,
+  env: Env,
+  input: { clientId: string; templateId: string; expiresAt: Date | null },
+  adminId: string,
+) {
+  const snapshot = await snapshotTemplate(db, input.templateId);
+  let code = "";
+  let hash = "";
+  for (let i = 0; i < 5; i++) {
+    code = generateCode();
+    hash = await codeFingerprint(code, env.CODE_HMAC_KEY);
+    const exists = await db.query.assignments.findFirst({
+      columns: { id: true },
+      where: eq(assignments.codeHash, hash),
+    });
+    if (!exists) break;
+    if (i === 4) throw new HttpError(500, "No pude generar un código único");
+  }
+  const id = randomId();
+  await db.insert(assignments).values({
+    id,
+    clientId: input.clientId,
+    templateId: input.templateId,
+    templateVersion: snapshot.version,
+    snapshot,
+    codeCiphertext: await encryptCode(code, env.CODE_ENCRYPTION_KEY),
+    codeHash: hash,
+    codeLast4: code.slice(-4),
+    status: "pending",
+    expiresAt: input.expiresAt,
+    createdBy: adminId,
+    updatedBy: adminId,
+  });
+  return { id, code: formatCode(code), link: portalLink(env, code) };
+}
+
+export async function revealCode(env: Env, a: Pick<AssignmentRow, "codeCiphertext">) {
+  const code = await decryptCode(a.codeCiphertext, env.CODE_ENCRYPTION_KEY);
+  return { code: formatCode(code), link: portalLink(env, code) };
+}
+
+export async function getAssignment(db: DB, id: string): Promise<AssignmentRow> {
+  const a = await db.query.assignments.findFirst({ where: eq(assignments.id, id) });
+  if (!a) throw new HttpError(404, "No encontré ese cuestionario");
+  return a;
+}
+
+export function snapshotOf(a: AssignmentRow): TemplateSnapshot {
+  return a.snapshot as TemplateSnapshot;
+}
+
+export async function setStatus(db: DB, id: string, status: AssignmentStatus, adminId: string | null) {
+  await db
+    .update(assignments)
+    .set({ status, updatedAt: new Date(), ...(adminId ? { updatedBy: adminId } : {}) })
+    .where(eq(assignments.id, id));
+}
+
+/**
+ * Deletes the answers, consents and files of an assignment (database and R2).
+ * The assignment row stays, revoked, as a record of the code.
+ */
+export async function deleteAssignmentData(db: DB, env: Env, id: string, adminId: string) {
+  const files = await db
+    .select({ key: answerFiles.r2Key, uploadId: answerFiles.uploadId, status: answerFiles.status })
+    .from(answerFiles)
+    .where(eq(answerFiles.assignmentId, id));
+  for (const f of files) {
+    if (f.status === "pending" && f.uploadId) await abortMultipart(env, f.key, f.uploadId);
+  }
+  await deleteObjects(env, files.map((f) => f.key));
+  await db.batch([
+    db.delete(answerFiles).where(eq(answerFiles.assignmentId, id)),
+    db.delete(answers).where(eq(answers.assignmentId, id)),
+    db.delete(consents).where(eq(consents.assignmentId, id)),
+    db
+      .update(assignments)
+      .set({
+        status: "revoked",
+        dataDeletedAt: new Date(),
+        submission: null,
+        updatedBy: adminId,
+        updatedAt: new Date(),
+      })
+      .where(eq(assignments.id, id)),
+  ]);
+  return files.length;
+}
+
+/** Bytes used by ready and pending files of an assignment. */
+export async function assignmentBytes(db: DB, id: string): Promise<number> {
+  const [r] = await db
+    .select({ total: sql<number>`coalesce(sum(${answerFiles.bytes}), 0)` })
+    .from(answerFiles)
+    .where(eq(answerFiles.assignmentId, id));
+  return Number(r.total);
+}
+
+export async function countFiles(db: DB, id: string, filter: { questionId?: string; kind?: string }) {
+  const conds = [eq(answerFiles.assignmentId, id)];
+  if (filter.questionId) conds.push(eq(answerFiles.questionId, filter.questionId));
+  if (filter.kind) conds.push(eq(answerFiles.kind, filter.kind));
+  const [r] = await db.select({ n: sql<number>`count(*)` }).from(answerFiles).where(and(...conds));
+  return Number(r.n);
+}
+
+export async function markExpired(db: DB, now = new Date()) {
+  await db
+    .update(assignments)
+    .set({ status: "expired", updatedAt: now })
+    .where(
+      and(
+        inArray(assignments.status, WRITABLE),
+        sql`${assignments.expiresAt} is not null and ${assignments.expiresAt} < ${now.getTime()}`,
+      ),
+    );
+}

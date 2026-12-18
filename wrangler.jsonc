@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cebador",
+  // Custom entry: wraps the OpenNext worker and adds the daily cron handler.
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cebador",
+      // Replace with the id printed by `npx wrangler d1 create cebador`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      // Must match R2_BUCKET_NAME in your secrets.
+      "bucket_name": "cebador-archivos"
+    }
+  ],
+  "triggers": {
+    // Once a day at 06:00 UTC (03:00 in Argentina).
+    "crons": ["0 6 * * *"]
+  },
+  "vars": {
+    "APP_NAME": "Cebador"
+  }
+}
