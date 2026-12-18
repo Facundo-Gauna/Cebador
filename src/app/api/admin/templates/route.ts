@@ -1,12 +1,20 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { templates, user } from "@/db/schema";
+import { media, templates, user } from "@/db/schema";
+import { templateInputSchema, type TemplateInput } from "@/lib/questions";
 import { randomId } from "@/lib/codes";
 import { assignmentCount } from "@/server/counts";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
-import { json, readJson, requireAdmin, route } from "@/server/http";
-import { loadTemplate, saveTemplate } from "@/server/templates";
+import { HttpError, json, readJson, requireAdmin, route } from "@/server/http";
+import {
+  dropMissingMedia,
+  loadTemplate,
+  referencedMedia,
+  saveTemplate,
+  starterTree,
+  withNewIds,
+} from "@/server/templates";
 
 export const GET = route(async (req) => {
   const env = getEnv();
@@ -33,25 +41,9 @@ export const GET = route(async (req) => {
 const body = z.object({
   title: z.string().trim().min(1).max(300).optional(),
   duplicateOf: z.string().optional(),
+  /** A template exported as JSON (same shape as the files in plantillas/). */
+  import: z.unknown().optional(),
 });
-
-/** Remaps section and question ids so a copy never collides with the original. */
-function withNewIds(tree: Awaited<ReturnType<typeof loadTemplate>>["tree"]) {
-  const map = new Map<string, string>();
-  for (const s of tree.sections) for (const q of s.questions) map.set(q.id, randomId(9));
-  return {
-    ...tree,
-    sections: tree.sections.map((s) => ({
-      ...s,
-      id: randomId(9),
-      questions: s.questions.map((q) => ({
-        ...q,
-        id: map.get(q.id)!,
-        condition: q.condition ? { ...q.condition, questionId: map.get(q.condition.questionId) ?? q.condition.questionId } : null,
-      })),
-    })),
-  };
-}
 
 export const POST = route(async (req) => {
   const env = getEnv();
@@ -59,22 +51,27 @@ export const POST = route(async (req) => {
   const input = await readJson(req, body);
   const db = getDb(env);
   const id = randomId();
-  if (input.duplicateOf) {
-    const { tree } = await loadTemplate(db, input.duplicateOf);
-    await db.insert(templates).values({
-      id,
-      title: `${tree.title} (copia)`,
-      createdBy: admin.id,
-      updatedBy: admin.id,
-    });
-    await saveTemplate(db, id, { ...withNewIds(tree), title: `${tree.title} (copia)` }, admin.id);
+  let tree: TemplateInput;
+  let droppedMedia = 0;
+  if (input.import !== undefined) {
+    const parsed = templateInputSchema.safeParse(input.import);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      throw new HttpError(400, `Ese archivo no es una plantilla de Cebador válida${issue ? `: ${issue.message}` : ""}`);
+    }
+    tree = withNewIds(parsed.data);
+    const ids = [...referencedMedia(tree)];
+    const found = ids.length
+      ? await db.select({ id: media.id }).from(media).where(and(inArray(media.id, ids), eq(media.status, "ready")))
+      : [];
+    droppedMedia = dropMissingMedia(tree, new Set(found.map((m) => m.id)));
+  } else if (input.duplicateOf) {
+    const loaded = await loadTemplate(db, input.duplicateOf);
+    tree = { ...withNewIds(loaded.tree), title: `${loaded.tree.title} (copia)` };
   } else {
-    await db.insert(templates).values({
-      id,
-      title: input.title ?? "Plantilla sin título",
-      createdBy: admin.id,
-      updatedBy: admin.id,
-    });
+    tree = starterTree(input.title ?? "Plantilla sin título");
   }
-  return json({ id }, { status: 201 });
+  await db.insert(templates).values({ id, title: tree.title, createdBy: admin.id, updatedBy: admin.id });
+  await saveTemplate(db, id, tree, admin.id);
+  return json({ id, droppedMedia }, { status: 201 });
 });

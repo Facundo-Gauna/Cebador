@@ -10,6 +10,7 @@ import {
   QUESTION_TYPES,
   type Condition,
   type Question,
+  type Rule,
   type QuestionConfig,
   type QuestionType,
 } from "@/lib/questions";
@@ -227,13 +228,13 @@ function ConfigEditor({ q, set }: { q: EditorQuestion; set: (c: Record<string, u
   }
 }
 
-/** Value input for a condition, depending on the source question type. */
-function ConditionValue({ src, cond, set }: { src: EditorQuestion; cond: Condition; set: (c: Condition) => void }) {
+/** Value input for a rule, depending on the source question type. */
+function RuleValue({ src, rule, set }: { src: EditorQuestion; rule: Rule; set: (r: Rule) => void }) {
   const c = src.config as Record<string, unknown>;
   if (src.type === "yes_no") {
     const x = c as QuestionConfig<"yes_no">;
     return (
-      <Select value={String(cond.value)} onChange={(e) => set({ ...cond, value: e.target.value === "true" })}>
+      <Select aria-label="Valor" value={String(rule.value)} onChange={(e) => set({ ...rule, value: e.target.value === "true" })}>
         <option value="true">{x.yesLabel}</option>
         <option value="false">{x.noLabel}</option>
       </Select>
@@ -242,7 +243,7 @@ function ConditionValue({ src, cond, set }: { src: EditorQuestion; cond: Conditi
   if (src.type === "single_choice" || src.type === "multiple_choice") {
     const x = c as QuestionConfig<"single_choice">;
     return (
-      <Select value={String(cond.value)} onChange={(e) => set({ ...cond, value: e.target.value })}>
+      <Select aria-label="Valor" value={String(rule.value)} onChange={(e) => set({ ...rule, value: e.target.value })}>
         <option value="">Elegí una opción…</option>
         {x.options.map((o) => (
           <option key={o.id} value={o.id}>
@@ -254,67 +255,109 @@ function ConditionValue({ src, cond, set }: { src: EditorQuestion; cond: Conditi
     );
   }
   if (src.type === "date")
-    return <Input type="date" value={String(cond.value)} onChange={(e) => set({ ...cond, value: e.target.value })} />;
+    return <Input aria-label="Valor" type="date" value={String(rule.value)} onChange={(e) => set({ ...rule, value: e.target.value })} />;
   if (src.type === "number" || src.type === "slider")
-    return <Input inputMode="decimal" value={String(cond.value)} onChange={(e) => set({ ...cond, value: num(e.target.value) ?? 0 })} />;
-  return <Input value={String(cond.value)} onChange={(e) => set({ ...cond, value: e.target.value })} />;
+    return (
+      <Input aria-label="Valor" inputMode="decimal" value={String(rule.value)} onChange={(e) => set({ ...rule, value: num(e.target.value) ?? 0 })} />
+    );
+  return <Input aria-label="Valor" value={String(rule.value)} onChange={(e) => set({ ...rule, value: e.target.value })} />;
 }
 
-function ConditionEditor({
-  q,
+const ruleFor = (src: EditorQuestion): Rule => ({
+  questionId: src.id,
+  op: opsForType(src.type)[0],
+  value: src.type === "yes_no" ? true : "",
+});
+
+/**
+ * Editor for "show only if…": one or more rules on earlier questions, joined
+ * by "all" or "any". Used by questions and by whole parts.
+ */
+export function ConditionEditor({
+  condition,
   earlier,
   set,
+  noun,
 }: {
-  q: EditorQuestion;
+  condition: Condition | null;
   earlier: EditorQuestion[];
   set: (c: Condition | null) => void;
+  /** "esta pregunta" or "esta parte". */
+  noun: string;
 }) {
   const sources = earlier.filter((x) => opsForType(x.type).length > 0);
-  if (!q.condition)
+  if (!condition)
     return sources.length ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        onClick={() => {
-          const src = sources[sources.length - 1];
-          set({ questionId: src.id, op: opsForType(src.type)[0], value: src.type === "yes_no" ? true : "" });
-        }}
-      >
-        + Mostrar solo si…
+      <Button type="button" size="sm" variant="ghost" onClick={() => set({ match: "all", rules: [ruleFor(sources[sources.length - 1])] })}>
+        + Mostrar {noun} solo si…
       </Button>
     ) : null;
-  const src = earlier.find((x) => x.id === q.condition!.questionId);
+
+  const setRule = (i: number, r: Rule) => set({ ...condition, rules: condition.rules.map((x, j) => (j === i ? r : x)) });
+  const removeRule = (i: number) => {
+    const rules = condition.rules.filter((_, j) => j !== i);
+    set(rules.length ? { ...condition, rules } : null);
+  };
+  const many = condition.rules.length > 1;
   return (
     <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3">
-      <p className="text-sm font-medium text-sky-900">Mostrar esta pregunta solo si</p>
-      <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1.5fr_auto]">
-        <Select
-          value={q.condition.questionId}
-          onChange={(e) => {
-            const s = sources.find((x) => x.id === e.target.value)!;
-            set({ questionId: s.id, op: opsForType(s.type)[0], value: s.type === "yes_no" ? true : "" });
-          }}
-        >
-          {!src && <option value={q.condition.questionId}>(pregunta que ya no está antes)</option>}
-          {sources.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.prompt || "(pregunta sin texto)"}
-            </option>
-          ))}
-        </Select>
-        <Select value={q.condition.op} onChange={(e) => set({ ...q.condition!, op: e.target.value as Condition["op"] })}>
-          {(src ? opsForType(src.type) : [q.condition.op]).map((op) => (
-            <option key={op} value={op}>
-              {src?.type === "multiple_choice" && op === "contains" ? "incluye" : CONDITION_OP_LABELS[op]}
-            </option>
-          ))}
-        </Select>
-        {src ? <ConditionValue src={src} cond={q.condition} set={set} /> : <span />}
-        <Button type="button" size="sm" variant="ghost" onClick={() => set(null)} aria-label="Quitar condición">
-          ✕
-        </Button>
+      <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-sky-900">
+        <span>Mostrar {noun} solo si</span>
+        {many && (
+          <>
+            <span>se cumple</span>
+            <Select
+              aria-label="Cuántas reglas tienen que cumplirse"
+              className="min-h-9 w-auto py-1"
+              value={condition.match}
+              onChange={(e) => set({ ...condition, match: e.target.value as Condition["match"] })}
+            >
+              <option value="all">todo esto</option>
+              <option value="any">alguna de estas</option>
+            </Select>
+          </>
+        )}
       </div>
+      {condition.rules.map((rule, i) => {
+        const src = earlier.find((x) => x.id === rule.questionId);
+        return (
+          <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1.5fr_auto]">
+            <Select
+              aria-label="Pregunta"
+              value={rule.questionId}
+              onChange={(e) => setRule(i, ruleFor(sources.find((x) => x.id === e.target.value)!))}
+            >
+              {!src && <option value={rule.questionId}>(pregunta que ya no está antes)</option>}
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.prompt || "(pregunta sin texto)"}
+                </option>
+              ))}
+            </Select>
+            <Select aria-label="Comparación" value={rule.op} onChange={(e) => setRule(i, { ...rule, op: e.target.value as Rule["op"] })}>
+              {(src ? opsForType(src.type) : [rule.op]).map((op) => (
+                <option key={op} value={op}>
+                  {src?.type === "multiple_choice" && op === "contains" ? "incluye" : CONDITION_OP_LABELS[op]}
+                </option>
+              ))}
+            </Select>
+            {src ? <RuleValue src={src} rule={rule} set={(r) => setRule(i, r)} /> : <span />}
+            <Button type="button" size="sm" variant="ghost" onClick={() => removeRule(i)} aria-label="Quitar esta regla">
+              ✕
+            </Button>
+          </div>
+        );
+      })}
+      {condition.rules.length < 10 && sources.length > 0 && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => set({ ...condition, rules: [...condition.rules, ruleFor(sources[sources.length - 1])] })}
+        >
+          + Agregar otra regla
+        </Button>
+      )}
     </div>
   );
 }
@@ -396,7 +439,7 @@ export function QuestionEditor({
               <ContentEditor value={q.content} onChange={(content) => patch({ content })} />
             </div>
           </details>
-          <ConditionEditor q={q} earlier={earlier} set={(condition) => patch({ condition })} />
+          <ConditionEditor condition={q.condition} earlier={earlier} noun="esta pregunta" set={(condition) => patch({ condition })} />
           <div className="flex flex-wrap items-center gap-2 border-t border-cream-100 pt-3">
             {q.type !== "info" && <Checkbox checked={q.required} onChange={(v) => patch({ required: v })} label="Obligatoria" />}
             <span className="flex-1" />

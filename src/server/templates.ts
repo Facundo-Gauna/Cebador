@@ -1,7 +1,10 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { questions, sections, templates } from "@/db/schema";
+import { randomId } from "@/lib/codes";
 import {
   allQuestions,
+  normalizeCondition,
+  remapCondition,
   templateInputSchema,
   type Attachment,
   type Content,
@@ -42,6 +45,7 @@ export async function loadTemplate(db: DB, id: string) {
       title: s.title,
       description: s.description,
       content: (s.content as Content | null) ?? null,
+      condition: normalizeCondition(s.condition),
       questions: qs
         .filter((q) => q.sectionId === s.id)
         .map((q) => ({
@@ -52,7 +56,7 @@ export async function loadTemplate(db: DB, id: string) {
           required: q.required,
           config: q.config as never,
           content: (q.content as Content | null) ?? null,
-          condition: (q.condition as never) ?? null,
+          condition: normalizeCondition(q.condition),
         })),
     })),
   };
@@ -78,6 +82,7 @@ export async function saveTemplate(db: DB, id: string, input: unknown, adminId: 
     title: s.title,
     description: s.description,
     content: s.content,
+    condition: s.condition,
     position: i,
   }));
   const qRows = tree.sections.flatMap((s) =>
@@ -100,7 +105,7 @@ export async function saveTemplate(db: DB, id: string, input: unknown, adminId: 
       inArray(questions.sectionId, db.select({ id: sections.id }).from(sections).where(eq(sections.templateId, id))),
     ),
     db.delete(sections).where(eq(sections.templateId, id)),
-    ...chunk(secRows, 6).map((rows) => db.insert(sections).values(rows)),
+    ...chunk(secRows, 7).map((rows) => db.insert(sections).values(rows)),
     ...chunk(qRows, 10).map((rows) => db.insert(questions).values(rows)),
     db
       .update(templates)
@@ -133,6 +138,8 @@ export async function publishTemplate(db: DB, id: string, adminId: string) {
   const check = templateInputSchema.safeParse(tree);
   if (!check.success) throw new HttpError(400, check.error.issues[0]?.message ?? "La plantilla tiene errores");
   if (allQuestions(tree).length === 0) throw new HttpError(400, "Agregá al menos una pregunta antes de publicar");
+  const empty = allQuestions(tree).find((q) => q.type !== "info" && !q.prompt.trim());
+  if (empty) throw new HttpError(400, "Hay una pregunta sin texto. Escribila o borrala antes de publicar");
   if (!tree.consentText.trim()) throw new HttpError(400, "Escribí el aviso de consentimiento antes de publicar");
   const version = meta.version + 1;
   await db
@@ -161,4 +168,61 @@ export function referencedMedia(tree: { sections: TemplateInput["sections"] }): 
     for (const q of s.questions) add(q.content);
   }
   return out;
+}
+
+/** A new template starts with one part and one question, ready to fill in. */
+export function starterTree(title: string): TemplateInput {
+  return templateInputSchema.parse({
+    title,
+    description: "",
+    consentText: "",
+    sections: [
+      {
+        id: randomId(9),
+        title: "Parte 1",
+        questions: [{ id: randomId(9), type: "short_text", prompt: "", required: true, config: {} }],
+      },
+    ],
+  });
+}
+
+/** Gives parts and questions new ids so a copy never collides with the original. */
+export function withNewIds(tree: TemplateInput): TemplateInput {
+  const map = new Map<string, string>();
+  for (const s of tree.sections) for (const q of s.questions) map.set(q.id, randomId(9));
+  return {
+    ...tree,
+    sections: tree.sections.map((s) => ({
+      ...s,
+      id: randomId(9),
+      condition: remapCondition(s.condition, map),
+      questions: s.questions.map((q) => ({
+        ...q,
+        id: map.get(q.id)!,
+        condition: remapCondition(q.condition, map),
+      })),
+    })),
+  };
+}
+
+/**
+ * Removes images and videos that point at files this install doesn't have
+ * (for example in a template exported from another Cebador). Returns how many.
+ */
+export function dropMissingMedia(tree: TemplateInput, existing: Set<string>): number {
+  let dropped = 0;
+  const clean = (c: Content | null): Content | null => {
+    if (!c) return c;
+    const attachments = c.attachments.filter((a) => {
+      const keep = a.type === "youtube" || existing.has(a.mediaId);
+      if (!keep) dropped++;
+      return keep;
+    });
+    return { ...c, attachments };
+  };
+  for (const s of tree.sections) {
+    s.content = clean(s.content);
+    for (const q of s.questions) q.content = clean(q.content);
+  }
+  return dropped;
 }

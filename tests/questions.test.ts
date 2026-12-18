@@ -5,9 +5,23 @@ import {
   parseYoutubeId,
   templateInputSchema,
   validateAnswer,
+  normalizeCondition,
   visibleQuestionIds,
+  visibleSectionIds,
+  type Condition,
   type Question,
+  type Rule,
+  type Section,
 } from "@/lib/questions";
+
+const when = (questionId: string, op: Rule["op"], value: Rule["value"]): Condition => ({
+  match: "all",
+  rules: [{ questionId, op, value }],
+});
+
+function sec(id: string, questions: Question[], condition: Condition | null = null): Section {
+  return { id, title: "", description: "", content: null, condition, questions };
+}
 
 function q(partial: Partial<Question> & Pick<Question, "id" | "type">): Question {
   return {
@@ -114,23 +128,17 @@ describe("answers", () => {
 describe("conditional visibility", () => {
   const t = {
     sections: [
-      {
-        id: "s",
-        title: "",
-        description: "",
-        content: null,
-        questions: [
-          q({ id: "a", type: "yes_no" }),
-          q({ id: "b", type: "number", condition: { questionId: "a", op: "eq", value: true } }),
-          q({ id: "c", type: "short_text", condition: { questionId: "b", op: "gt", value: 10 } }),
-          q({
-            id: "d",
-            type: "multiple_choice",
-            config: { options: [{ id: "x", label: "X" }], allowOther: false, minSelected: null, maxSelected: null },
-          }),
-          q({ id: "e", type: "short_text", condition: { questionId: "d", op: "contains", value: "x" } }),
-        ],
-      },
+      sec("s", [
+        q({ id: "a", type: "yes_no" }),
+        q({ id: "b", type: "number", condition: when("a", "eq", true) }),
+        q({ id: "c", type: "short_text", condition: when("b", "gt", 10) }),
+        q({
+          id: "d",
+          type: "multiple_choice",
+          config: { options: [{ id: "x", label: "X" }, { id: "y", label: "Y" }], allowOther: false, minSelected: null, maxSelected: null },
+        }),
+        q({ id: "e", type: "short_text", condition: when("d", "contains", "x") }),
+      ]),
     ],
   };
 
@@ -140,6 +148,52 @@ describe("conditional visibility", () => {
     // b keeps an old value but a is now "no": c must hide too.
     expect([...visibleQuestionIds(t, { a: false, b: 20 })]).toEqual(["a", "d"]);
     expect(visibleQuestionIds(t, { d: { options: ["x"] } }).has("e")).toBe(true);
+  });
+
+  it("joins several rules with all or any", () => {
+    const rules: Rule[] = [
+      { questionId: "a", op: "eq", value: true },
+      { questionId: "d", op: "contains", value: "y" },
+    ];
+    const build = (match: Condition["match"]) => ({
+      sections: [sec("s", [...t.sections[0].questions, q({ id: "f", type: "short_text", condition: { match, rules } })])],
+    });
+    const onlyA = { a: true, d: { options: ["x"] } };
+    const both = { a: true, d: { options: ["y"] } };
+    expect(visibleQuestionIds(build("all"), onlyA).has("f")).toBe(false);
+    expect(visibleQuestionIds(build("all"), both).has("f")).toBe(true);
+    expect(visibleQuestionIds(build("any"), onlyA).has("f")).toBe(true);
+    expect(visibleQuestionIds(build("any"), { a: false }).has("f")).toBe(false);
+  });
+
+  it("skips a whole part when its condition doesn't match", () => {
+    const parts = {
+      sections: [
+        sec("intro", [q({ id: "a", type: "yes_no" })]),
+        sec("pagos", [q({ id: "p1", type: "short_text" }), q({ id: "p2", type: "yes_no" })], when("a", "eq", true)),
+        sec("cierre", [q({ id: "z", type: "short_text" }), q({ id: "z2", type: "short_text", condition: when("p2", "eq", true) })]),
+      ],
+    };
+    expect([...visibleQuestionIds(parts, { a: false, p2: true })]).toEqual(["a", "z"]);
+    expect([...visibleSectionIds(parts, { a: false })]).toEqual(["intro", "cierre"]);
+    expect([...visibleQuestionIds(parts, { a: true, p2: true })]).toEqual(["a", "p1", "p2", "z", "z2"]);
+  });
+
+  it("reads conditions saved with a single rule", () => {
+    const legacy = { questionId: "a", op: "eq", value: true };
+    expect(normalizeCondition(legacy)).toEqual(when("a", "eq", true));
+    const old = { sections: [sec("s", [q({ id: "a", type: "yes_no" }), q({ id: "b", type: "short_text", condition: legacy as never })])] };
+    expect(visibleQuestionIds(old, { a: true }).has("b")).toBe(true);
+    const parsed = templateInputSchema.parse({ title: "x", sections: old.sections });
+    expect(parsed.sections[0].questions[1].condition).toEqual(when("a", "eq", true));
+  });
+
+  it("only lets a part depend on earlier parts", () => {
+    const bad = templateInputSchema.safeParse({
+      title: "x",
+      sections: [sec("s1", [q({ id: "a", type: "yes_no" })], when("a", "eq", true))],
+    });
+    expect(bad.success).toBe(false);
   });
 });
 

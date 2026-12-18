@@ -30,6 +30,21 @@ const newId = (bytes = 9) => randomBytes(bytes).toString("base64url");
 const q = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 const j = (v) => (v === null || v === undefined ? "NULL" : q(JSON.stringify(v)));
 
+/** Accepts a single rule (old format) or { match, rules } and points rules at the new ids. */
+function remap(condition, qIds, where) {
+  if (!condition) return null;
+  const c = Array.isArray(condition.rules) ? condition : { match: "all", rules: [condition] };
+  const rules = c.rules.map((r) => {
+    const questionId = qIds.get(r.questionId);
+    if (!questionId) {
+      console.error(`${where} depende de ${r.questionId}, que no está en la plantilla.`);
+      process.exit(1);
+    }
+    return { ...r, questionId };
+  });
+  return { match: c.match === "any" ? "any" : "all", rules };
+}
+
 const statements = [];
 for (const file of files) {
   const tree = JSON.parse(readFileSync(join(dir, file), "utf8"));
@@ -43,14 +58,10 @@ for (const file of files) {
   tree.sections.forEach((s, si) => {
     const sectionId = newId();
     statements.push(
-      `INSERT INTO sections (id, template_id, title, description, content, position) VALUES (${q(sectionId)}, ${q(templateId)}, ${q(s.title ?? "")}, ${q(s.description ?? "")}, ${j(s.content)}, ${si});`,
+      `INSERT INTO sections (id, template_id, title, description, content, condition, position) VALUES (${q(sectionId)}, ${q(templateId)}, ${q(s.title ?? "")}, ${q(s.description ?? "")}, ${j(s.content)}, ${j(remap(s.condition, qIds, `${file}: la parte "${s.title}"`))}, ${si});`,
     );
     s.questions.forEach((qu, qi) => {
-      const condition = qu.condition ? { ...qu.condition, questionId: qIds.get(qu.condition.questionId) } : null;
-      if (qu.condition && !condition.questionId) {
-        console.error(`${file}: la pregunta ${qu.id} depende de ${qu.condition.questionId}, que no está en la plantilla.`);
-        process.exit(1);
-      }
+      const condition = remap(qu.condition, qIds, `${file}: la pregunta ${qu.id}`);
       statements.push(
         `INSERT INTO questions (id, section_id, type, prompt, help, required, config, content, condition, position) VALUES (${q(qIds.get(qu.id))}, ${q(sectionId)}, ${q(qu.type)}, ${q(qu.prompt ?? "")}, ${q(qu.help ?? "")}, ${qu.required ? 1 : 0}, ${j(qu.config ?? {})}, ${j(qu.content)}, ${j(condition)}, ${qi});`,
       );

@@ -221,12 +221,53 @@ export const CONDITION_OP_LABELS: Record<ConditionOp, string> = {
   lt: "es menor que",
 };
 
-export const conditionSchema = z.object({
+/** One comparison against an earlier answer. */
+export const ruleSchema = z.object({
   questionId: id,
   op: z.enum(CONDITION_OPS),
   value: z.union([z.string().max(500), z.number(), z.boolean()]),
 });
-export type Condition = z.output<typeof conditionSchema>;
+export type Rule = z.output<typeof ruleSchema>;
+
+export const MATCH_LABELS = { all: "todas", any: "alguna" } as const;
+
+/**
+ * A condition is a list of rules that must all match ("all") or of which at
+ * least one must match ("any"). Templates saved before this existed stored a
+ * single rule, which is read as a list with one rule.
+ */
+export const conditionSchema = z.preprocess(
+  (raw) => normalizeCondition(raw) ?? raw,
+  z.object({
+    match: z.enum(["all", "any"]).default("all"),
+    rules: z.array(ruleSchema).min(1, "Agregá al menos una regla").max(10),
+  }),
+);
+export type Condition = { match: "all" | "any"; rules: Rule[] };
+
+/** Reads a stored condition in either shape. Anything else becomes null. */
+export function normalizeCondition(raw: unknown): Condition | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (Array.isArray(r.rules)) {
+    if (r.rules.length === 0) return null;
+    return { match: r.match === "any" ? "any" : "all", rules: r.rules as Rule[] };
+  }
+  if (typeof r.questionId === "string") return { match: "all", rules: [r as unknown as Rule] };
+  return null;
+}
+
+/** Ids of the questions a condition depends on. */
+export function conditionSources(raw: unknown): string[] {
+  return normalizeCondition(raw)?.rules.map((r) => r.questionId) ?? [];
+}
+
+/** Points every rule of a condition at new question ids (used when copying templates). */
+export function remapCondition(raw: unknown, map: Map<string, string>): Condition | null {
+  const c = normalizeCondition(raw);
+  if (!c) return null;
+  return { ...c, rules: c.rules.map((r) => ({ ...r, questionId: map.get(r.questionId) ?? r.questionId })) };
+}
 
 /** Which operators make sense for each source question type. */
 export function opsForType(type: QuestionType): ConditionOp[] {
@@ -280,6 +321,7 @@ export const sectionInputSchema = z.object({
   title: z.string().max(300).default(""),
   description: z.string().max(4000).default(""),
   content: contentSchema.nullable().default(null),
+  condition: conditionSchema.nullable().default(null),
   questions: z.array(questionInputSchema).max(200),
 });
 export type Section = z.output<typeof sectionInputSchema>;
@@ -294,32 +336,29 @@ export const templateInputSchema = z
   .superRefine((t, ctx) => {
     const seen = new Map<string, Question>();
     const sectionIds = new Set<string>();
+    const checkRules = (cond: Condition | null, path: (string | number)[], what: string) => {
+      cond?.rules.forEach((rule, ri) => {
+        const src = seen.get(rule.questionId);
+        if (!src) {
+          ctx.addIssue({ code: "custom", message: `La condición ${what}tiene que depender de una pregunta anterior`, path: [...path, "condition", "rules", ri] });
+        } else if (!opsForType(src.type).includes(rule.op)) {
+          ctx.addIssue({ code: "custom", message: "Esa condición no sirve para ese tipo de pregunta", path: [...path, "condition", "rules", ri] });
+        }
+      });
+    };
     t.sections.forEach((s, si) => {
       if (sectionIds.has(s.id)) {
         ctx.addIssue({ code: "custom", message: "Sección repetida", path: ["sections", si, "id"] });
       }
       sectionIds.add(s.id);
+      // A part can only depend on questions of earlier parts.
+      checkRules(s.condition, ["sections", si], "de una parte ");
       s.questions.forEach((q, qi) => {
         const path = ["sections", si, "questions", qi];
         if (seen.has(q.id)) {
           ctx.addIssue({ code: "custom", message: "Pregunta repetida", path: [...path, "id"] });
         }
-        if (q.condition) {
-          const src = seen.get(q.condition.questionId);
-          if (!src) {
-            ctx.addIssue({
-              code: "custom",
-              message: "La condición tiene que depender de una pregunta anterior",
-              path: [...path, "condition"],
-            });
-          } else if (!opsForType(src.type).includes(q.condition.op)) {
-            ctx.addIssue({
-              code: "custom",
-              message: "Esa condición no sirve para ese tipo de pregunta",
-              path: [...path, "condition"],
-            });
-          }
-        }
+        checkRules(q.condition, path, "");
         seen.set(q.id, q);
       });
     });
@@ -461,7 +500,7 @@ export function checkComplete(q: Question, value: AnswerValue, fileCount: number
 /* Visibility (conditional logic)                                     */
 /* ------------------------------------------------------------------ */
 
-function compare(src: Question, value: AnswerValue, c: Condition): boolean {
+function compare(src: Question, value: AnswerValue, c: Rule): boolean {
   if (value === null || value === undefined) return false;
   const norm = (s: unknown) => String(s).trim().toLocaleLowerCase("es");
   switch (src.type) {
@@ -513,9 +552,25 @@ function compare(src: Question, value: AnswerValue, c: Condition): boolean {
   }
 }
 
+function matches(
+  raw: unknown,
+  byId: Map<string, Question>,
+  visible: Set<string>,
+  answers: Record<string, AnswerValue | undefined>,
+): boolean {
+  const c = normalizeCondition(raw);
+  if (!c) return true;
+  const results = c.rules.map((r) => {
+    const src = byId.get(r.questionId);
+    return !!src && visible.has(src.id) && compare(src, answers[src.id] ?? null, r);
+  });
+  return c.match === "any" ? results.some(Boolean) : results.every(Boolean);
+}
+
 /**
  * Returns the ids of the questions that are visible given the answers.
- * A question whose condition depends on a hidden question is hidden too.
+ * Questions of a hidden part are hidden, and a rule that depends on a hidden
+ * question never matches.
  */
 export function visibleQuestionIds(
   t: { sections: Section[] },
@@ -523,16 +578,45 @@ export function visibleQuestionIds(
 ): Set<string> {
   const visible = new Set<string>();
   const byId = new Map<string, Question>();
-  for (const q of allQuestions(t)) {
-    byId.set(q.id, q);
-    if (!q.condition) {
-      visible.add(q.id);
-      continue;
-    }
-    const src = byId.get(q.condition.questionId);
-    if (src && visible.has(src.id) && compare(src, answers[src.id] ?? null, q.condition)) {
-      visible.add(q.id);
+  for (const s of t.sections) {
+    const sectionShown = matches(s.condition, byId, visible, answers);
+    for (const q of s.questions) {
+      byId.set(q.id, q);
+      if (sectionShown && matches(q.condition, byId, visible, answers)) visible.add(q.id);
     }
   }
   return visible;
+}
+
+/** Ids of the parts that are shown given the answers. */
+export function visibleSectionIds(
+  t: { sections: Section[] },
+  answers: Record<string, AnswerValue | undefined>,
+): Set<string> {
+  const visible = new Set<string>();
+  const shownQuestions = new Set<string>();
+  const byId = new Map<string, Question>();
+  for (const s of t.sections) {
+    const shown = matches(s.condition, byId, shownQuestions, answers);
+    if (shown) visible.add(s.id);
+    for (const q of s.questions) {
+      byId.set(q.id, q);
+      if (shown && matches(q.condition, byId, shownQuestions, answers)) shownQuestions.add(q.id);
+    }
+  }
+  return visible;
+}
+
+/**
+ * The parts the client goes through, each with only its visible questions.
+ * A part is skipped when its condition doesn't match or all its questions
+ * are hidden. A part with no questions at all (only content) stays.
+ */
+export function shownSections<S extends Section>(t: { sections: S[] }, answers: Record<string, AnswerValue | undefined>): S[] {
+  const parts = visibleSectionIds(t, answers);
+  const questions = visibleQuestionIds(t, answers);
+  return t.sections
+    .filter((s) => parts.has(s.id))
+    .map((s) => ({ ...s, questions: s.questions.filter((q) => questions.has(q.id)) }))
+    .filter((s) => s.questions.length > 0 || t.sections.find((x) => x.id === s.id)!.questions.length === 0);
 }

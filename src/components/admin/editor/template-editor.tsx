@@ -16,15 +16,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { randomId } from "@/lib/codes";
 import { fmtDateTime } from "@/lib/format";
-import { templateInputSchema, type Content, type TemplateInput } from "@/lib/questions";
+import { conditionSources, templateInputSchema, type Condition, type Content, type TemplateInput } from "@/lib/questions";
 import { Markdown } from "../../markdown";
 import { Alert, Badge, Button, Card, Dialog, Field, Input, Spinner, Textarea } from "../../ui";
 import { PageHeader } from "../shell";
 import { ContentEditor } from "./content-editor";
 import { Preview } from "./preview";
-import { newQuestion, QuestionEditor, type EditorQuestion } from "./question-editor";
+import { ConditionEditor, newQuestion, QuestionEditor, type EditorQuestion } from "./question-editor";
 
-type EditorSection = { id: string; title: string; description: string; content: Content | null; questions: EditorQuestion[] };
+type EditorSection = {
+  id: string;
+  title: string;
+  description: string;
+  content: Content | null;
+  condition: Condition | null;
+  questions: EditorQuestion[];
+};
 type Tree = { title: string; description: string; consentText: string; sections: EditorSection[] };
 type Meta = { status: "draft" | "published"; version: number; archived: boolean; updatedBy: string | null; updatedAt: string };
 
@@ -34,7 +41,26 @@ const DEFAULT_CONSENT = `Tus respuestas, fotos, audios y videos los vamos a usar
 - Al enviar, guardamos la fecha y el tipo de dispositivo. No guardamos tu ubicación.
 - Podés pedirnos ver o borrar tus datos cuando quieras.`;
 
-const newSection = (n: number): EditorSection => ({ id: randomId(9), title: `Parte ${n}`, description: "", content: null, questions: [] });
+const newSection = (n: number): EditorSection => ({
+  id: randomId(9),
+  title: `Parte ${n}`,
+  description: "",
+  content: null,
+  condition: null,
+  questions: [newQuestion()],
+});
+
+/** File name for an exported template: "relevamiento-web.cebador.json". */
+function exportName(title: string) {
+  const slug = title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+  return `${slug || "plantilla"}.cebador.json`;
+}
 
 type SaveState = "saved" | "dirty" | "saving" | "invalid" | "error";
 
@@ -59,17 +85,22 @@ function Sortable({ id, children }: { id: string; children: (handle: React.React
 
 function issuesToMessages(tree: Tree) {
   const r = templateInputSchema.safeParse(tree);
-  if (r.success) return { ok: true as const, byQuestion: {} as Record<string, string>, general: [] as string[] };
+  if (r.success)
+    return { ok: true as const, byQuestion: {} as Record<string, string>, bySection: {} as Record<string, string>, general: [] as string[] };
   const byQuestion: Record<string, string> = {};
+  const bySection: Record<string, string> = {};
   const general: string[] = [];
   for (const i of r.error.issues) {
     const [k, si, k2, qi] = i.path as (string | number)[];
     if (k === "sections" && k2 === "questions" && typeof si === "number" && typeof qi === "number") {
       const q = tree.sections[si]?.questions[qi];
       if (q && !byQuestion[q.id]) byQuestion[q.id] = i.message;
+    } else if (k === "sections" && k2 === "condition" && typeof si === "number") {
+      const sec = tree.sections[si];
+      if (sec && !bySection[sec.id]) bySection[sec.id] = i.message;
     } else general.push(i.message);
   }
-  return { ok: false as const, byQuestion, general };
+  return { ok: false as const, byQuestion, bySection, general };
 }
 
 export function TemplateEditor({ id }: { id: string }) {
@@ -92,6 +123,16 @@ export function TemplateEditor({ id }: { id: string }) {
         setTree({ title: t.title, description: t.description, consentText: t.consentText || DEFAULT_CONSENT, sections: t.sections as EditorSection[] });
         setMeta({ status: t.status, version: t.version, archived: t.archived, updatedBy: t.updatedBy, updatedAt: t.updatedAt });
         if (!t.consentText) setSave("dirty");
+        const imported = new URLSearchParams(window.location.search).get("importada");
+        if (imported !== null) {
+          const n = Number(imported);
+          setNotice(
+            n > 0
+              ? `Plantilla importada como borrador. Quité ${n === 1 ? "1 imagen o video" : `${n} imágenes o videos`} que estaban en otro Cebador; podés subirlos de nuevo.`
+              : "Plantilla importada como borrador. Revisala y publicala cuando esté lista.",
+          );
+          window.history.replaceState(null, "", window.location.pathname);
+        }
       },
       (e) => setError((e as Error).message),
     );
@@ -191,6 +232,21 @@ export function TemplateEditor({ id }: { id: string }) {
       setSaveError((e as Error).message);
       setBusy(null);
     }
+  };
+
+  const exportJson = () => {
+    const parsed = templateInputSchema.safeParse(tree);
+    if (!parsed.success) {
+      setSaveError("Corregí lo marcado en rojo antes de exportar.");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(parsed.data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportName(tree.title);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const removeTemplate = async () => {
@@ -298,11 +354,17 @@ export function TemplateEditor({ id }: { id: string }) {
                     allQs={allQs}
                     sections={tree.sections}
                     errors={validation && !validation.ok ? validation.byQuestion : {}}
+                    sectionError={validation && !validation.ok ? validation.bySection[s.id] : undefined}
                     open={open}
                     setOpen={setOpen}
                     onChange={(fn) => setSection(s.id, fn)}
                     onRemove={() => {
-                      if (s.questions.length && !confirm(`¿Borrar "${s.title}" con sus ${s.questions.length} preguntas?`)) return;
+                      const ids = new Set(s.questions.map((q) => q.id));
+                      const deps = [...tree.sections.filter((x) => x.id !== s.id), ...allQs.filter((q) => !ids.has(q.id))].filter((x) =>
+                        conditionSources(x.condition).some((src) => ids.has(src)),
+                      ).length;
+                      const msg = `¿Borrar "${s.title}" con sus ${s.questions.length} preguntas?${deps ? ` Hay ${deps} pregunta(s) o parte(s) que dependen de ellas.` : ""}`;
+                      if (s.questions.length && !confirm(msg)) return;
                       update((t) => ({ ...t, sections: t.sections.filter((x) => x.id !== s.id) }));
                     }}
                     onMoveQuestion={(qid, target) =>
@@ -338,6 +400,9 @@ export function TemplateEditor({ id }: { id: string }) {
         <Button variant="ghost" onClick={duplicate} loading={busy === "dup"}>
           Duplicar plantilla
         </Button>
+        <Button variant="ghost" onClick={exportJson}>
+          Exportar archivo
+        </Button>
         <Button variant="ghost" className="text-red-700" onClick={removeTemplate}>
           Archivar o borrar
         </Button>
@@ -361,6 +426,7 @@ function SectionEditor({
   allQs,
   sections,
   errors,
+  sectionError,
   open,
   setOpen,
   onChange,
@@ -373,6 +439,7 @@ function SectionEditor({
   allQs: EditorQuestion[];
   sections: EditorSection[];
   errors: Record<string, string>;
+  sectionError?: string;
   open: string | null;
   setOpen: (id: string | null) => void;
   onChange: (fn: (s: EditorSection) => EditorSection) => void;
@@ -408,6 +475,9 @@ function SectionEditor({
           ✕
         </button>
       </div>
+      {s.condition && (
+        <p className="-mt-1 mb-2 pl-12 text-xs text-sky-700">Esta parte es condicional: solo la ve quien cumple lo de abajo.</p>
+      )}
       <details className="mb-3 rounded-lg bg-surface p-3" open={Boolean(s.description || s.content)}>
         <summary className="cursor-pointer text-sm font-medium">Introducción de esta parte</summary>
         <div className="mt-3 space-y-3">
@@ -420,6 +490,17 @@ function SectionEditor({
           <ContentEditor value={s.content} onChange={(content) => onChange((x) => ({ ...x, content }))} textLabel="Más texto" />
         </div>
       </details>
+      {index > 0 && (
+        <div className="mb-3">
+          <ConditionEditor
+            condition={s.condition}
+            earlier={sections.slice(0, index).flatMap((x) => x.questions)}
+            noun="esta parte"
+            set={(condition) => onChange((x) => ({ ...x, condition }))}
+          />
+          {sectionError && <p className="mt-1 text-sm text-red-700">{sectionError}</p>}
+        </div>
+      )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDrag}>
         <SortableContext items={s.questions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
           <div className="space-y-2">
@@ -435,8 +516,8 @@ function SectionEditor({
                       toggle={() => setOpen(open === q.id ? null : q.id)}
                       onChange={setQ}
                       onRemove={() => {
-                        const deps = allQs.filter((x) => x.condition?.questionId === q.id);
-                        if (deps.length && !confirm(`Hay ${deps.length} pregunta(s) que dependen de esta. ¿Borrarla igual?`)) return;
+                        const deps = [...allQs, ...sections].filter((x) => conditionSources(x.condition).includes(q.id));
+                        if (deps.length && !confirm(`Hay ${deps.length} pregunta(s) o parte(s) que dependen de esta. ¿Borrarla igual?`)) return;
                         onChange((x) => ({ ...x, questions: x.questions.filter((y) => y.id !== q.id) }));
                       }}
                       onDuplicate={() => {

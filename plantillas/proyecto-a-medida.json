@@ -8,6 +8,7 @@
       "title": "Sobre vos y tu negocio",
       "description": "Para saber con quién hablo.",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "swq1",
@@ -108,6 +109,7 @@
         "text": "Esta es la parte más importante. Contame **qué te molesta hoy** o qué querés lograr, aunque no sepas cómo se resuelve.",
         "attachments": []
       },
+      "condition": null,
       "questions": [
         {
           "id": "swq5",
@@ -167,9 +169,14 @@
           },
           "content": null,
           "condition": {
-            "questionId": "swq6",
-            "op": "contains",
-            "value": "o4"
+            "match": "all",
+            "rules": [
+              {
+                "questionId": "swq6",
+                "op": "contains",
+                "value": "o4"
+              }
+            ]
           }
         },
         {
@@ -204,6 +211,7 @@
       "title": "Qué necesitás",
       "description": "",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "swq10",
@@ -357,9 +365,14 @@
           },
           "content": null,
           "condition": {
-            "questionId": "swq13",
-            "op": "contains",
-            "value": "o3"
+            "match": "all",
+            "rules": [
+              {
+                "questionId": "swq13",
+                "op": "contains",
+                "value": "o3"
+              }
+            ]
           }
         },
         {
@@ -373,9 +386,14 @@
           },
           "content": null,
           "condition": {
-            "questionId": "swq13",
-            "op": "contains",
-            "value": "o8"
+            "match": "all",
+            "rules": [
+              {
+                "questionId": "swq13",
+                "op": "contains",
+                "value": "o8"
+              }
+            ]
           }
         },
         {
@@ -430,6 +448,7 @@
       "title": "Plazos y presupuesto",
       "description": "Con esto armo una propuesta que te sirva de verdad.",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "swq18",
@@ -450,9 +469,14 @@
           "config": {},
           "content": null,
           "condition": {
-            "questionId": "swq18",
-            "op": "eq",
-            "value": true
+            "match": "all",
+            "rules": [
+              {
+                "questionId": "swq18",
+                "op": "eq",
+                "value": true
+              }
+            ]
           }
         },
         {
@@ -531,6 +555,7 @@
       "title": "Para cerrar",
       "description": "",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "swq24",

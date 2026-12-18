@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { visibleQuestionIds, type AnswerValue, type TemplateInput } from "@/lib/questions";
+import { shownSections, type AnswerValue, type TemplateInput } from "@/lib/questions";
 import { AnswerInput } from "../../answers";
 import { ContentView } from "../../content-view";
 import { Markdown } from "../../markdown";
@@ -14,10 +14,7 @@ const MEDIA = "/api/admin/media";
 export function Preview({ template }: { template: TemplateInput }) {
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [step, setStep] = useState(-1);
-  const visible = useMemo(() => visibleQuestionIds(template, answers), [template, answers]);
-  const sections = template.sections
-    .map((s) => ({ ...s, questions: s.questions.filter((q) => visible.has(q.id)) }))
-    .filter((s, i) => s.questions.length > 0 || template.sections[i].questions.length === 0);
+  const sections = useMemo(() => shownSections(template, answers), [template, answers]);
   const cur = Math.min(step, sections.length - 1);
 
   return (

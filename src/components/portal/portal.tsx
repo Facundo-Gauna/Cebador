@@ -7,7 +7,7 @@ import {
   checkComplete,
   isFileType,
   validateAnswer,
-  visibleQuestionIds,
+  shownSections,
   type AnswerValue,
   type Question,
   type TemplateSnapshot,
@@ -338,14 +338,7 @@ function Questionnaire({
     return () => window.removeEventListener("online", onOnline);
   }, [queue, refreshFiles]);
 
-  const visible = useMemo(() => visibleQuestionIds(t, answers), [t, answers]);
-  const sections = useMemo(
-    () =>
-      t.sections
-        .map((s) => ({ ...s, questions: s.questions.filter((q) => visible.has(q.id)) }))
-        .filter((s, i) => s.questions.length > 0 || t.sections[i].questions.length === 0),
-    [t, visible],
-  );
+  const sections = useMemo(() => shownSections(t, answers), [t, answers]);
   const reviewStep = sections.length;
   const current = Math.min(step, reviewStep);
 

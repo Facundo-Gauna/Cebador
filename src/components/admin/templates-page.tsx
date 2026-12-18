@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
 import { Alert, Badge, Button, EmptyState, Spinner } from "../ui";
@@ -25,7 +25,8 @@ export function TemplatesPage() {
   const [rows, setRows] = useState<TemplateRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "new" | "import">("");
+  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api<{ templates: TemplateRow[] }>("/api/admin/templates").then(
@@ -35,13 +36,38 @@ export function TemplatesPage() {
   }, []);
 
   const create = async () => {
-    setBusy(true);
+    setBusy("new");
     try {
       const r = await api<{ id: string }>("/api/admin/templates", { body: {} });
       router.push(`/admin/plantillas/${r.id}`);
     } catch (e) {
       setError((e as Error).message);
-      setBusy(false);
+      setBusy("");
+    }
+  };
+
+  /** Creates a draft from a template exported from Cebador (or one of the files in plantillas/). */
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Ese archivo es muy grande para ser una plantilla.");
+      return;
+    }
+    let tree: unknown;
+    try {
+      tree = JSON.parse(await file.text());
+    } catch {
+      setError("No pude leer ese archivo. Tiene que ser una plantilla exportada desde Cebador (.json).");
+      return;
+    }
+    setBusy("import");
+    try {
+      const r = await api<{ id: string; droppedMedia: number }>("/api/admin/templates", { body: { import: tree } });
+      router.push(`/admin/plantillas/${r.id}?importada=${r.droppedMedia}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy("");
     }
   };
 
@@ -51,9 +77,22 @@ export function TemplatesPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Plantillas">
-        <Button onClick={create} loading={busy}>
+        <Button variant="outline" onClick={() => fileInput.current?.click()} loading={busy === "import"}>
+          Importar archivo
+        </Button>
+        <Button onClick={create} loading={busy === "new"}>
           + Nueva plantilla
         </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(e) => {
+            void importFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
       </PageHeader>
       <p className="mb-4 text-sm text-gray-600">
         Una plantilla es el cuestionario armado. Cuando la publicás, cada cliente recibe una copia de esa versión: si

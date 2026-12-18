@@ -8,6 +8,7 @@
       "title": "El pedido",
       "description": "",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "pcq1",
@@ -81,6 +82,16 @@
       "title": "Si algo anda mal",
       "description": "Estos datos me ahorran mucho tiempo para encontrar la falla.",
       "content": null,
+      "condition": {
+        "match": "all",
+        "rules": [
+          {
+            "questionId": "pcq2",
+            "op": "eq",
+            "value": "o1"
+          }
+        ]
+      },
       "questions": [
         {
           "id": "pcq5",
@@ -92,11 +103,7 @@
             "maxLength": 3000
           },
           "content": null,
-          "condition": {
-            "questionId": "pcq2",
-            "op": "eq",
-            "value": "o1"
-          }
+          "condition": null
         },
         {
           "id": "pcq6",
@@ -125,11 +132,7 @@
             ]
           },
           "content": null,
-          "condition": {
-            "questionId": "pcq2",
-            "op": "eq",
-            "value": "o1"
-          }
+          "condition": null
         },
         {
           "id": "pcq7",
@@ -154,11 +157,7 @@
             ]
           },
           "content": null,
-          "condition": {
-            "questionId": "pcq2",
-            "op": "eq",
-            "value": "o1"
-          }
+          "condition": null
         },
         {
           "id": "pcq8",
@@ -170,11 +169,7 @@
             "maxFiles": 5
           },
           "content": null,
-          "condition": {
-            "questionId": "pcq2",
-            "op": "eq",
-            "value": "o1"
-          }
+          "condition": null
         },
         {
           "id": "pcq9",
@@ -187,11 +182,7 @@
             "maxFiles": 1
           },
           "content": null,
-          "condition": {
-            "questionId": "pcq2",
-            "op": "eq",
-            "value": "o1"
-          }
+          "condition": null
         }
       ]
     },
@@ -200,6 +191,7 @@
       "title": "Prioridad",
       "description": "",
       "content": null,
+      "condition": null,
       "questions": [
         {
           "id": "pcq10",

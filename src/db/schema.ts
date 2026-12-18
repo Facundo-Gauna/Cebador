@@ -109,6 +109,8 @@ export const sections = sqliteTable(
     description: text("description").notNull().default(""),
     /** JSON: Content (attachments shown above the section). */
     content: text("content", { mode: "json" }),
+    /** JSON: Condition | null. The whole part is skipped when it doesn't match. */
+    condition: text("condition", { mode: "json" }),
     position: integer("position").notNull(),
   },
   (t) => [index("sections_template_idx").on(t.templateId, t.position)],
@@ -203,6 +205,13 @@ export const assignments = sqliteTable(
     submission: text("submission", { mode: "json" }),
     /** Set when an admin deleted the answers and files. */
     dataDeletedAt: timestamp("data_deleted_at"),
+    /** Sales stage, only seen by admins: new | reviewing | quoted | won | lost */
+    stage: text("stage").notNull().default("new"),
+    /** Notes only admins see. */
+    internalNotes: text("internal_notes").notNull().default(""),
+    /** Last time an admin opened a reminder to send to the client. */
+    remindedAt: timestamp("reminded_at"),
+    reminderCount: integer("reminder_count").notNull().default(0),
     createdBy: text("created_by").references(() => user.id, {
       onDelete: "set null",
     }),
@@ -216,6 +225,7 @@ export const assignments = sqliteTable(
     uniqueIndex("assignments_code_hash_idx").on(t.codeHash),
     index("assignments_client_idx").on(t.clientId),
     index("assignments_status_idx").on(t.status),
+    index("assignments_stage_idx").on(t.stage),
   ],
 );
 
@@ -295,3 +305,14 @@ export const accessAttempts = sqliteTable(
     index("access_attempts_at_idx").on(t.at),
   ],
 );
+
+/** App wide settings edited from the panel (branding). */
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  /** JSON value. */
+  value: text("value", { mode: "json" }).notNull(),
+  updatedBy: text("updated_by").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at").notNull().default(now),
+});
