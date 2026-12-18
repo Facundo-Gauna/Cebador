@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { inlineTokens } from "@/lib/inline-markdown";
 
 /**
  * Tiny, safe renderer for the basic formatting admins can use:
@@ -51,22 +52,15 @@ export function Markdown({ text, className }: { text: string; className?: string
 }
 
 function inline(s: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  const re = /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let k = 0;
-  while ((m = re.exec(s))) {
-    if (m.index > last) out.push(s.slice(last, m.index));
-    if (m[1] !== undefined) out.push(<strong key={k++}>{m[1]}</strong>);
-    else if (m[2] !== undefined) out.push(<em key={k++}>{m[2]}</em>);
-    else out.push(
-      <a key={k++} href={m[4]} target="_blank" rel="noopener noreferrer nofollow">
-        {m[3]}
-      </a>,
-    );
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) out.push(s.slice(last));
-  return out;
+  return inlineTokens(s).map((t, k) => {
+    if (t.kind === "strong") return <strong key={k}>{t.text}</strong>;
+    if (t.kind === "em") return <em key={k}>{t.text}</em>;
+    if (t.kind === "link")
+      return (
+        <a key={k} href={t.href} target="_blank" rel="noopener noreferrer nofollow">
+          {t.text}
+        </a>
+      );
+    return t.text;
+  });
 }

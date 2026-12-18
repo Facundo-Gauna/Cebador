@@ -262,8 +262,10 @@ Después del primer despliegue a mano, GitHub puede publicar solo cada vez que s
 3. En GitHub, en *Settings > Secrets and variables > Actions*, cargá dos secretos:
    - `CLOUDFLARE_API_TOKEN`: el token del paso anterior.
    - `CLOUDFLARE_ACCOUNT_ID`: tu Account ID, que aparece en el panel de Cloudflare.
-4. Listo. Cuando el chequeo de CI pasa en `main`, el flujo **Deploy** aplica las migraciones de la base y publica.
-   También lo podés correr a mano desde la pestaña *Actions*.
+4. Listo. Cuando el chequeo de CI pasa en `main`, el paso **Deploy to Cloudflare** del mismo flujo aplica las
+   migraciones de la base y publica ese mismo commit. También lo podés correr a mano desde la pestaña *Actions*,
+   en **CI > Run workflow** sobre `main`. Los pull requests, incluidos los de forks, nunca llegan a publicar ni ven
+   las claves de Cloudflare.
 
 Los secretos de la app (los del paso 8) siguen viviendo en Cloudflare: GitHub no los necesita.
 
