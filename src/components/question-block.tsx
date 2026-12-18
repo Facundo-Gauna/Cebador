@@ -1,10 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { Question } from "@/lib/questions";
 import { ContentView } from "./content-view";
 import { Markdown } from "./markdown";
 import { cn } from "./ui";
+
+type A11y = { "aria-labelledby"?: string; "aria-describedby"?: string; "aria-invalid"?: true };
+const A11yContext = createContext<A11y>({});
+
+/**
+ * Props that tie an answer's input to its question: screen readers then read
+ * the prompt, the help text and the error when the input gets focus.
+ */
+export function useQuestionA11y(): A11y {
+  return useContext(A11yContext);
+}
 
 /** Prompt, help text and attached content of a question, around its input. */
 export function QuestionBlock({
@@ -21,6 +32,12 @@ export function QuestionBlock({
   number?: number;
 }) {
   const info = q.type === "info";
+  const described = [q.help ? `q-${q.id}-help` : "", error ? `q-${q.id}-error` : ""].filter(Boolean).join(" ");
+  const a11y: A11y = {
+    "aria-labelledby": q.prompt ? `q-${q.id}-label` : undefined,
+    "aria-describedby": described || undefined,
+    "aria-invalid": error ? true : undefined,
+  };
   return (
     <section
       id={`question-${q.id}`}
@@ -47,10 +64,22 @@ export function QuestionBlock({
           )}
         </h3>
       )}
-      {q.help && <Markdown text={q.help} className="mb-2 text-sm text-gray-600" />}
+      {q.help && (
+        <div id={`q-${q.id}-help`}>
+          <Markdown text={q.help} className="mb-2 text-sm text-gray-600" />
+        </div>
+      )}
       {q.content && <ContentView content={q.content} mediaBase={mediaBase} />}
-      {children && <div className="mt-3">{children}</div>}
-      {error && <p className="mt-2 text-sm font-medium text-red-700">{error}</p>}
+      {children && (
+        <div className="mt-3">
+          <A11yContext.Provider value={a11y}>{children}</A11yContext.Provider>
+        </div>
+      )}
+      {error && (
+        <p id={`q-${q.id}-error`} className="mt-2 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

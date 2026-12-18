@@ -24,6 +24,7 @@ import { compressImage, mediaDuration, micErrorMessage, Recorder } from "@/lib/m
 import { LIMITS, type AnswerValue, type Question, type QuestionConfig } from "@/lib/questions";
 import type { QueueItem } from "@/lib/upload-client";
 import { AudioPlayer } from "./audio-player";
+import { useQuestionA11y } from "./question-block";
 import { Alert, Button, cn, Input, Textarea } from "./ui";
 
 export type ServerFile = {
@@ -91,11 +92,13 @@ function TextAnswer({ question: q, value, onChange, disabled }: AnswerProps) {
   const c = q.config as QuestionConfig<"short_text">;
   const v = typeof value === "string" ? value : "";
   const id = `q-${q.id}`;
+  const a11y = useQuestionA11y();
   return (
     <div>
       {q.type === "short_text" ? (
         <Input
           id={id}
+          {...a11y}
           value={v}
           maxLength={c.maxLength}
           placeholder={c.placeholder}
@@ -105,6 +108,7 @@ function TextAnswer({ question: q, value, onChange, disabled }: AnswerProps) {
       ) : (
         <Textarea
           id={id}
+          {...a11y}
           value={v}
           rows={5}
           maxLength={c.maxLength}
@@ -125,9 +129,11 @@ function TextAnswer({ question: q, value, onChange, disabled }: AnswerProps) {
 function NumberAnswer({ question: q, value, onChange, disabled }: AnswerProps) {
   const c = q.config as QuestionConfig<"number">;
   const [text, setText] = useState(value === null || value === undefined ? "" : String(value).replace(".", ","));
+  const a11y = useQuestionA11y();
   return (
     <div className="flex items-center gap-2">
       <Input
+        {...a11y}
         inputMode={c.integer ? "numeric" : "decimal"}
         value={text}
         disabled={disabled}
@@ -192,8 +198,9 @@ function OptionCard({
 function SingleChoice({ question: q, value, onChange, disabled }: AnswerProps) {
   const c = q.config as QuestionConfig<"single_choice">;
   const v = (value as { option: string; other?: string } | null) ?? null;
+  const a11y = useQuestionA11y();
   return (
-    <div role="radiogroup" className="space-y-2">
+    <div role="radiogroup" {...a11y} className="space-y-2">
       {c.options.map((o) => (
         <OptionCard
           key={o.id}
@@ -214,6 +221,7 @@ function SingleChoice({ question: q, value, onChange, disabled }: AnswerProps) {
           {v?.option === "__other" && (
             <Input
               autoFocus
+              aria-label="¿Cuál?"
               placeholder="¿Cuál?"
               value={v.other ?? ""}
               disabled={disabled}
@@ -235,8 +243,9 @@ function MultipleChoice({ question: q, value, onChange, disabled }: AnswerProps)
     const options = has ? v.options.filter((x) => x !== id) : [...v.options, id];
     onChange(options.length ? { ...v, options } : null);
   };
+  const a11y = useQuestionA11y();
   return (
-    <div className="space-y-2">
+    <div role="group" {...a11y} className="space-y-2">
       {(c.minSelected !== null || c.maxSelected !== null) && (
         <p className="text-sm text-gray-600">
           {c.minSelected !== null && c.maxSelected !== null
@@ -263,6 +272,7 @@ function MultipleChoice({ question: q, value, onChange, disabled }: AnswerProps)
           <OptionCard multi label="Otro" selected={v.options.includes("__other")} disabled={disabled} onClick={() => toggle("__other")} />
           {v.options.includes("__other") && (
             <Input
+              aria-label="¿Cuál?"
               placeholder="¿Cuál?"
               value={v.other ?? ""}
               disabled={disabled}
@@ -277,8 +287,9 @@ function MultipleChoice({ question: q, value, onChange, disabled }: AnswerProps)
 
 function YesNo({ question: q, value, onChange, disabled }: AnswerProps) {
   const c = q.config as QuestionConfig<"yes_no">;
+  const a11y = useQuestionA11y();
   return (
-    <div role="radiogroup" className="grid grid-cols-2 gap-3">
+    <div role="radiogroup" {...a11y} className="grid grid-cols-2 gap-3">
       {[
         [true, c.yesLabel],
         [false, c.noLabel],
@@ -451,8 +462,10 @@ function RankingAnswer({ question: q, value, onChange, disabled }: AnswerProps) 
 
 function DateAnswer({ question: q, value, onChange, disabled }: AnswerProps) {
   const c = q.config as QuestionConfig<"date">;
+  const a11y = useQuestionA11y();
   return (
     <Input
+      {...a11y}
       type="date"
       className="max-w-56"
       value={typeof value === "string" ? value : ""}

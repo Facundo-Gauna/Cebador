@@ -5,11 +5,16 @@ import { signToken, verifyToken } from "./signed";
 export const PORTAL_COOKIE = "cebador_portal";
 const MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
-type PortalToken = { a: string; exp: number };
+/** `h` ties the session to the code it was opened with, so changing the code signs everyone out. */
+type PortalToken = { a: string; h: string; exp: number };
 
-export async function portalCookie(env: Env, req: Request, assignmentId: string): Promise<string> {
+export function codeTag(codeHash: string): string {
+  return codeHash.slice(0, 16);
+}
+
+export async function portalCookie(env: Env, req: Request, assignmentId: string, codeHash: string): Promise<string> {
   const token = await signToken(
-    { a: assignmentId, exp: Date.now() + MAX_AGE_SEC * 1000 } satisfies PortalToken,
+    { a: assignmentId, h: codeTag(codeHash), exp: Date.now() + MAX_AGE_SEC * 1000 } satisfies PortalToken,
     env.SESSION_SIGNING_KEY,
   );
   return [
@@ -38,9 +43,9 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-/** Returns the assignment id bound to the client's cookie, or throws 401. */
-export async function requirePortal(env: Env, req: Request): Promise<string> {
+/** Returns the assignment id and code tag bound to the client's cookie, or throws 401. */
+export async function requirePortal(env: Env, req: Request): Promise<{ id: string; tag: string }> {
   const payload = await verifyToken<PortalToken>(readCookie(req, PORTAL_COOKIE), env.SESSION_SIGNING_KEY);
-  if (!payload) throw new HttpError(401, "Tu sesión venció. Volvé a escribir tu código.");
-  return payload.a;
+  if (!payload?.h) throw new HttpError(401, "Tu sesión venció. Volvé a escribir tu código.");
+  return { id: payload.a, tag: payload.h };
 }

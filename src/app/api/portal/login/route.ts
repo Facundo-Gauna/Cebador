@@ -35,5 +35,5 @@ export const POST = route(async (req) => {
   const status = effectiveStatus(a);
   if (status === "revoked") throw new HttpError(403, "Este código ya no está activo. Pedile uno nuevo a quien te lo mandó.");
   if (status === "expired") throw new HttpError(403, "Este código venció. Pedile a quien te lo mandó que lo extienda.");
-  return json({ ok: true, status }, { headers: { "set-cookie": await portalCookie(env, req, a.id) } });
+  return json({ ok: true, status }, { headers: { "set-cookie": await portalCookie(env, req, a.id, a.codeHash) } });
 });

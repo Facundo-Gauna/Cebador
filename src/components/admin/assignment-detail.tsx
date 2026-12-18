@@ -79,6 +79,7 @@ export function AssignmentDetail({ id }: { id: string }) {
   const [notesSaved, setNotesSaved] = useState(false);
   const [reminded, setReminded] = useState(false);
   const [code, setCode] = useState<{ code: string; link: string } | null>(null);
+  const [rotated, setRotated] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [expiry, setExpiry] = useState("");
   const [confirmText, setConfirmText] = useState("");
@@ -123,8 +124,25 @@ export function AssignmentDetail({ id }: { id: string }) {
     }
   };
 
+  const rotate = async () => {
+    const ok = confirm(
+      "Se genera un código nuevo y el anterior deja de funcionar, también en los celulares donde ya entró. Las respuestas se mantienen. ¿Cambiarlo?",
+    );
+    if (!ok) return;
+    const box: { fresh?: { code: string; link: string } } = {};
+    const done = await act("rotate", async () => {
+      box.fresh = await api<{ code: string; link: string }>(`/api/admin/assignments/${id}/code`, { method: "POST" });
+    });
+    if (done && box.fresh) {
+      setCode(box.fresh);
+      setRotated(true);
+      setDialog("code");
+    }
+  };
+
   const showCode = async (which: "code" | "reminder" = "code") => {
     setDialog(which);
+    setRotated(false);
     setReminded(false);
     if (!code) {
       try {
@@ -293,6 +311,11 @@ export function AssignmentDetail({ id }: { id: string }) {
               Cambiar vencimiento
             </Button>
           )}
+          {a.status !== "revoked" && !a.dataDeletedAt && (
+            <Button variant="ghost" loading={busy === "rotate"} onClick={rotate}>
+              Cambiar código
+            </Button>
+          )}
           {a.status !== "revoked" && (
             <Button
               variant="ghost"
@@ -441,6 +464,11 @@ export function AssignmentDetail({ id }: { id: string }) {
       )}
 
       <Dialog open={dialog === "code"} onClose={() => setDialog(null)} title="Código y link" wide>
+        {rotated && (
+          <Alert tone="success" className="mb-4">
+            Este es el código nuevo. El anterior ya no funciona: mandale este al cliente.
+          </Alert>
+        )}
         {code ? (
           <ShareCode
             code={code.code}

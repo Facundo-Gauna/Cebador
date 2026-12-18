@@ -40,3 +40,25 @@ export async function checkAttempts(db: DB, hash: string, now = Date.now()): Pro
 export async function recordAttempt(db: DB, hash: string, success: boolean): Promise<void> {
   await db.insert(accessAttempts).values({ id: randomId(), ipHash: hash, success, at: new Date() });
 }
+
+/**
+ * Generic counter on the same table, for actions that cost something even when
+ * they succeed (like mailing a login code). Rows are stored as successes so they
+ * do not count toward the portal's global cap on wrong codes.
+ * Returns null when the action may go ahead, or the number of seconds to wait.
+ */
+export async function takeToken(
+  db: DB,
+  hash: string,
+  max: number,
+  windowMs: number,
+  now = Date.now(),
+): Promise<number | null> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(accessAttempts)
+    .where(and(eq(accessAttempts.ipHash, hash), gte(accessAttempts.at, new Date(now - windowMs))));
+  if (row.n >= max) return Math.ceil(windowMs / 1000);
+  await db.insert(accessAttempts).values({ id: randomId(), ipHash: hash, success: true, at: new Date(now) });
+  return null;
+}

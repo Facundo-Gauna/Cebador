@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { assignments, clients } from "@/db/schema";
 import { getDb } from "@/server/db";
@@ -12,7 +12,8 @@ export const GET = route(async (req) => {
   const rows = await getDb(env)
     .select({
       id: assignments.id,
-      snapshot: assignments.snapshot,
+      // Only the title: a whole snapshot can weigh hundreds of KB.
+      title: sql<string>`json_extract(${assignments.snapshot}, '$.title')`,
       status: assignments.status,
       expiresAt: assignments.expiresAt,
       submittedAt: assignments.submittedAt,
@@ -31,9 +32,8 @@ export const GET = route(async (req) => {
     .orderBy(desc(assignments.updatedAt))
     .limit(500);
   return json({
-    assignments: rows.map(({ snapshot, ...r }) => ({
+    assignments: rows.map((r) => ({
       ...r,
-      title: (snapshot as { title: string }).title,
       status: effectiveStatus(r),
     })),
   });

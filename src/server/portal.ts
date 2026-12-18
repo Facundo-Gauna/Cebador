@@ -5,7 +5,7 @@ import type { DB } from "./db";
 import type { Env } from "./env";
 import { HttpError } from "./http";
 import { effectiveStatus, getAssignment, snapshotOf, WRITABLE, type AssignmentRow } from "./assignments";
-import { requirePortal } from "./portal-session";
+import { codeTag, requirePortal } from "./portal-session";
 
 export type PortalContext = {
   assignment: AssignmentRow;
@@ -14,12 +14,15 @@ export type PortalContext = {
 };
 
 export async function portalContext(db: DB, env: Env, req: Request): Promise<PortalContext> {
-  const id = await requirePortal(env, req);
+  const { id, tag } = await requirePortal(env, req);
   let assignment: AssignmentRow;
   try {
     assignment = await getAssignment(db, id);
   } catch {
     throw new HttpError(401, "Tu sesión venció. Volvé a escribir tu código.");
+  }
+  if (codeTag(assignment.codeHash) !== tag) {
+    throw new HttpError(401, "Tu código cambió. Escribí el código nuevo que te mandaron.");
   }
   const status = effectiveStatus(assignment);
   if (status === "revoked") throw new HttpError(403, "Este código ya no está activo.");
@@ -77,6 +80,8 @@ export async function portalState(db: DB, ctx: PortalContext) {
   return {
     status: ctx.status,
     ref: ctx.assignment.codeLast4,
+    // Stable even when the code changes: names what this phone keeps (drafts, step, upload queue).
+    key: id,
     clientName: client?.name ?? "",
     submittedAt: ctx.assignment.submittedAt,
     consentAcceptedAt: consent?.acceptedAt ?? null,

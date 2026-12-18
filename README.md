@@ -37,7 +37,9 @@ Está pensado para costar **cero pesos** con los planes gratuitos de Cloudflare 
 - Entra con un código de 12 caracteres (`XXXX-XXXX-XXXX`) o directo con el link, que ya lo trae.
 - Ve un aviso de consentimiento antes de empezar. Se guarda el texto exacto que aceptó, con fecha, hora y dispositivo.
 - Responde una parte por pantalla, con barra de avance y botones grandes (44 px) pensados para el pulgar.
-- Las respuestas se guardan solas. Sin conexión, se guardan cuando vuelve internet.
+- Las respuestas se guardan solas. Mientras no llegan al servidor quedan también en el celular, así que no se pierden
+  si se corta internet, se cierra la pestaña o vence la sesión: se suben solas cuando vuelve a entrar.
+- El botón atrás del celular vuelve a la parte anterior en vez de salir del cuestionario.
 - Las fotos se achican en el celular antes de subir (WebP, lado máximo 2048 px). Los audios y videos se graban en la
   misma página, con poco peso. Las subidas se retoman si se corta la conexión, aunque cierre la pestaña.
 - Antes de enviar ve qué le falta. Después de enviar ya no puede cambiar nada, salvo que lo reabras.
@@ -58,6 +60,8 @@ cuando se cumplen todas o cuando se cumple alguna.
 - Editor de plantillas con arrastrar y soltar, vista previa como celular y versiones. Cada cliente recibe una copia de
   la versión publicada, así que cambiar una plantilla no toca los cuestionarios ya mandados.
 - El código de cada cliente se puede volver a ver, revocar, extender o reabrir. Mensaje listo para WhatsApp o mail.
+- Si un código se filtró, **Cambiar código** genera uno nuevo: el anterior, su link y las sesiones abiertas con él dejan
+  de funcionar, y las respuestas se mantienen.
 - Recordatorio para quien no terminó: arma el mensaje con el link y el código, y lo mandás vos por WhatsApp o mail.
   Cebador nunca le escribe solo al cliente; solo anota cuántos recordatorios preparaste.
 - Seguimiento de cada cuestionario: etapa (nuevo, revisando, presupuestado, ganado, perdido) y notas internas que el
@@ -70,6 +74,7 @@ cuando se cumplen todas o cuando se cumple alguna.
 - PDF con todas las respuestas y las fotos, armado en el navegador.
 - Medidor del espacio usado en R2, con aviso al 80 % de los 10 GB gratis.
 - Se puede instalar como app (PWA). La ayuda para instalar aparece solo en el panel.
+- Accesible con lector de pantalla: cada respuesta lee su pregunta, su ayuda y el error si lo hay.
 - Tu marca en el portal: nombre del negocio, logo y color de los botones, con vista previa y aviso si el color hace
   que el texto se lea mal.
 
@@ -82,7 +87,10 @@ cuando se cumplen todas o cuando se cumple alguna.
 
 - Los códigos se guardan cifrados (AES-GCM) y se buscan por una huella HMAC. Nunca se guardan en texto plano.
 - Límite de intentos: 5 códigos equivocados en 15 minutos por IP, y 200 por hora en total.
-- La sesión del cliente es una cookie firmada, HttpOnly, de 30 días.
+- La sesión del cliente es una cookie firmada, HttpOnly, de 30 días, atada al código con el que entró.
+- Los mails con el código de ingreso al panel tienen límite: 3 cada 15 minutos por dirección y 6 por IP, para que nadie
+  gaste tu cupo de Brevo.
+- Cabeceras de seguridad: HSTS, `X-Frame-Options`, `nosniff` y una política de contenido que impide incrustar la app.
 - Los archivos van en un bucket privado de R2, con links firmados que duran 5 minutos.
 - No se guarda la IP ni la ubicación del cliente. De la IP solo queda una huella, un día, para el límite de intentos.
 - Las respuestas quedan hasta que un administrador las borra. Al borrar se eliminan también los archivos, y el código

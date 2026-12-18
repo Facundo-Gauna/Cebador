@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Frame-Options", value: "DENY" },
+          // Browsers ignore HSTS on plain http, so local development is not affected.
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          // A narrow policy that needs no nonces: no embedding, no plugins, no <base> or form hijacking.
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+          },
           {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(self), geolocation=()",

@@ -41,6 +41,40 @@ export function portalLink(env: Env, code: string): string {
   return `${appUrl(env)}/r#${formatCode(code)}`;
 }
 
+/** A fresh code that no other questionnaire uses. */
+async function uniqueCode(db: DB, env: Env): Promise<{ code: string; hash: string }> {
+  for (let i = 0; i < 5; i++) {
+    const code = generateCode();
+    const hash = await codeFingerprint(code, env.CODE_HMAC_KEY);
+    const exists = await db.query.assignments.findFirst({
+      columns: { id: true },
+      where: eq(assignments.codeHash, hash),
+    });
+    if (!exists) return { code, hash };
+  }
+  throw new HttpError(500, "No pude generar un código único");
+}
+
+/**
+ * Replaces the code of a questionnaire, for when the old one was shared by
+ * mistake. The old code and link stop working at once, and so do the
+ * sessions opened with it. Answers are kept.
+ */
+export async function rotateCode(db: DB, env: Env, id: string, adminId: string) {
+  const { code, hash } = await uniqueCode(db, env);
+  await db
+    .update(assignments)
+    .set({
+      codeCiphertext: await encryptCode(code, env.CODE_ENCRYPTION_KEY),
+      codeHash: hash,
+      codeLast4: code.slice(-4),
+      updatedBy: adminId,
+      updatedAt: new Date(),
+    })
+    .where(eq(assignments.id, id));
+  return { code: formatCode(code), link: portalLink(env, code) };
+}
+
 export async function createAssignment(
   db: DB,
   env: Env,
@@ -48,18 +82,7 @@ export async function createAssignment(
   adminId: string,
 ) {
   const snapshot = await snapshotTemplate(db, input.templateId);
-  let code = "";
-  let hash = "";
-  for (let i = 0; i < 5; i++) {
-    code = generateCode();
-    hash = await codeFingerprint(code, env.CODE_HMAC_KEY);
-    const exists = await db.query.assignments.findFirst({
-      columns: { id: true },
-      where: eq(assignments.codeHash, hash),
-    });
-    if (!exists) break;
-    if (i === 4) throw new HttpError(500, "No pude generar un código único");
-  }
+  const { code, hash } = await uniqueCode(db, env);
   const id = randomId();
   await db.insert(assignments).values({
     id,

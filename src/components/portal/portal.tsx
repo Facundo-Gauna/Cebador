@@ -27,6 +27,7 @@ type Status = "pending" | "in_progress" | "submitted" | "reopened" | "revoked" |
 type PortalState = {
   status: Status;
   ref: string;
+  key: string;
   clientName: string;
   submittedAt: string | null;
   consentAcceptedAt: string | null;
@@ -220,12 +221,30 @@ function Consent({ state, onAccepted, onLogout }: { state: PortalState; onAccept
 
 /* ------------------------------------------------------------------ */
 
-type SaveState = "idle" | "saving" | "saved" | "offline";
+type SaveState = "idle" | "saving" | "saved" | "offline" | "lost";
 
-function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void) {
+/**
+ * Saves answers a moment after the client stops typing. Until the server has
+ * them, unsaved answers are also kept in this phone's storage, so a closed tab,
+ * a dead battery or an expired session does not lose what was written.
+ */
+function useAnswerSaver(
+  draftKey: string,
+  onFieldError: (qid: string, msg: string | null) => void,
+  onSessionLost: (msg: string) => void,
+) {
   const pending = useRef(new Map<string, AnswerValue>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [saveState, setSaveState] = useState<SaveState>("idle");
+
+  const keepDraft = useCallback(() => {
+    try {
+      if (pending.current.size) localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(pending.current)));
+      else localStorage.removeItem(draftKey);
+    } catch {
+      /* storage full or blocked: the answer is still saved online */
+    }
+  }, [draftKey]);
 
   const flush = useCallback(
     async (qid: string) => {
@@ -236,12 +255,18 @@ function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void)
       try {
         await api("/api/portal/answers", { method: "PUT", body: { questionId: qid, value } });
         if (pending.current.get(qid) === value) pending.current.delete(qid);
+        keepDraft();
         onFieldError(qid, null);
         setSaveState(pending.current.size ? "saving" : "saved");
       } catch (e) {
         const err = e as ApiError;
-        if (err.status && err.status >= 400 && err.status < 500) {
+        if (err.status === 401 || err.status === 403) {
+          // The answer stays in this phone until the client is back in.
+          setSaveState("lost");
+          onSessionLost(err.message);
+        } else if (err.status && err.status >= 400 && err.status < 500) {
           pending.current.delete(qid);
+          keepDraft();
           onFieldError(qid, err.message);
           setSaveState(pending.current.size ? "saving" : "idle");
         } else {
@@ -249,7 +274,7 @@ function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void)
         }
       }
     },
-    [onFieldError],
+    [onFieldError, onSessionLost, keepDraft],
   );
 
   const flushAll = useCallback(async () => {
@@ -260,14 +285,20 @@ function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void)
   const save = useCallback(
     (qid: string, value: AnswerValue, delay: number) => {
       pending.current.set(qid, value);
+      keepDraft();
       clearTimeout(timers.current.get(qid));
       timers.current.set(
         qid,
         setTimeout(() => void flush(qid), delay),
       );
     },
-    [flush],
+    [flush, keepDraft],
   );
+
+  const clearDraft = useCallback(() => {
+    pending.current.clear();
+    keepDraft();
+  }, [keepDraft]);
 
   useEffect(() => {
     const onHide = () => document.visibilityState === "hidden" && void flushAll();
@@ -283,7 +314,18 @@ function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void)
     };
   }, [flushAll]);
 
-  return { save, flushAll, saveState, hasPending: () => pending.current.size > 0 };
+  return { save, flushAll, clearDraft, saveState, hasPending: () => pending.current.size > 0 };
+}
+
+/** Answers written on this phone that the server did not get yet. */
+function readDraft(key: string, t: TemplateSnapshot): Record<string, AnswerValue> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, AnswerValue>;
+    const ids = new Set(t.sections.flatMap((s) => s.questions.map((q) => q.id)));
+    return Object.fromEntries(Object.entries(raw).filter(([qid]) => ids.has(qid)));
+  } catch {
+    return {};
+  }
 }
 
 function Questionnaire({
@@ -296,10 +338,13 @@ function Questionnaire({
   onLogout: () => void;
 }) {
   const t = initial.questionnaire;
-  const [answers, setAnswers] = useState<Record<string, AnswerValue>>(initial.answers);
+  const draftKey = `cebador-draft-${initial.key}`;
+  const [draft] = useState(() => (typeof window === "undefined" ? {} : readDraft(draftKey, t)));
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>(() => ({ ...initial.answers, ...draft }));
   const [files, setFiles] = useState<ServerFile[]>(initial.files);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const stepKey = `cebador-step-${initial.ref}`;
+  const [sessionLost, setSessionLost] = useState<string | null>(null);
+  const stepKey = `cebador-step-${initial.key}`;
   const [step, setStep] = useState(() => {
     if (typeof window === "undefined") return 0;
     return Number(localStorage.getItem(stepKey) ?? 0) || 0;
@@ -318,10 +363,16 @@ function Questionnaire({
       return { ...e, [qid]: msg };
     });
   }, []);
-  const saver = useAnswerSaver(setFieldError);
+  const saver = useAnswerSaver(draftKey, setFieldError, setSessionLost);
+
+  // Answers left on this phone last time go up again.
+  const { save: saveAnswer } = saver;
+  useEffect(() => {
+    for (const [qid, value] of Object.entries(draft)) saveAnswer(qid, value, 300);
+  }, [draft, saveAnswer]);
 
   // Upload queue kept in this phone's storage.
-  const queue = useMemo(() => new UploadQueue(initial.ref), [initial.ref]);
+  const queue = useMemo(() => new UploadQueue(initial.key), [initial.key]);
   const queued = useSyncExternalStore(queue.subscribe, queue.getSnapshot, () => EMPTY);
   const refreshFiles = useCallback(async () => {
     try {
@@ -347,6 +398,50 @@ function Questionnaire({
     localStorage.setItem(stepKey, String(current));
     window.scrollTo({ top: 0 });
   }, [current, stepKey]);
+
+  // History mirrors the parts: one entry per part, so the phone's back button
+  // goes to the previous part instead of leaving the questionnaire.
+  const go = useCallback(
+    (n: number) => {
+      if (n > current) {
+        history.pushState({ cebadorStep: n }, "");
+        setStep(n);
+      } else if (n < current) {
+        history.go(n - current); // popstate sets the step
+      }
+    },
+    [current],
+  );
+  useEffect(() => {
+    const start = Math.min(step, sections.length);
+    history.replaceState({ cebadorStep: 0 }, "");
+    for (let k = 1; k <= start; k++) history.pushState({ cebadorStep: k }, "");
+    const onPop = (e: PopStateEvent) => {
+      const n = (e.state as { cebadorStep?: unknown } | null)?.cebadorStep;
+      if (typeof n === "number") setStep(n);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+    // Only once, when the questionnaire opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Warns before closing the tab while something is still on its way.
+  const uploading = queued.length;
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (saver.hasPending() || uploading) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saver, uploading]);
+
+  const leave = async () => {
+    if (uploading && !confirm("Todavía se están subiendo archivos. Si salís ahora, siguen la próxima vez que entres. ¿Salir?"))
+      return;
+    await saver.flushAll();
+    onLogout();
+  };
 
   const readyFiles = (qid: string) => files.filter((f) => f.questionId === qid && f.status === "ready");
   const queuedFor = (qid: string) => queued.filter((i) => i.questionId === qid);
@@ -400,7 +495,7 @@ function Questionnaire({
       return;
     }
     void saver.flushAll();
-    setStep(current + 1);
+    go(current + 1);
   };
 
   const submit = async () => {
@@ -414,6 +509,7 @@ function Questionnaire({
       if (!(await saver.flushAll())) throw new Error("Algunas respuestas no se guardaron. Revisá la conexión.");
       await api("/api/portal/submit", { method: "POST" });
       localStorage.removeItem(stepKey);
+      saver.clearDraft();
       onSubmitted();
     } catch (e) {
       const err = e as ApiError;
@@ -438,7 +534,7 @@ function Questionnaire({
           </p>
           <SaveBadge state={saver.saveState} uploading={queued.length} />
           <ThemeToggle className="-mx-1 shrink-0" />
-          <button type="button" onClick={onLogout} className="min-h-11 px-2 text-sm text-gray-600">
+          <button type="button" onClick={() => void leave()} className="min-h-11 px-2 text-sm text-gray-600">
             Salir
           </button>
         </div>
@@ -455,6 +551,15 @@ function Questionnaire({
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-5">
+        {sessionLost && (
+          <Alert tone="warning" className="mb-4">
+            <p>{sessionLost}</p>
+            <p className="mt-1">Lo que escribiste quedó guardado en este celular y se sube cuando vuelvas a entrar.</p>
+            <Button size="sm" variant="outline" className="mt-2" onClick={onLogout}>
+              Volver a entrar
+            </Button>
+          </Alert>
+        )}
         {initial.status === "reopened" && current === 0 && (
           <Alert tone="info" className="mb-4">
             Te habilitaron el cuestionario para que corrijas o completes respuestas. Cuando termines, volvé a enviarlo.
@@ -494,7 +599,7 @@ function Questionnaire({
           <Review
             sections={sections}
             problemFor={problemFor}
-            goTo={setStep}
+            goTo={go}
             submitError={submitError}
             uploading={queued.length}
           />
@@ -508,7 +613,7 @@ function Questionnaire({
             size="lg"
             className="flex-1"
             disabled={current === 0}
-            onClick={() => setStep(current - 1)}
+            onClick={() => go(current - 1)}
           >
             Anterior
           </Button>
@@ -529,7 +634,9 @@ function Questionnaire({
 
 function SaveBadge({ state, uploading }: { state: SaveState; uploading: number }) {
   const text =
-    state === "offline"
+    state === "lost"
+      ? "Sin guardar"
+      : state === "offline"
       ? "Sin conexión"
       : uploading
         ? `Subiendo ${uploading}…`
@@ -542,7 +649,7 @@ function SaveBadge({ state, uploading }: { state: SaveState; uploading: number }
   return (
     <span
       aria-live="polite"
-      className={cn("shrink-0 text-xs", state === "offline" ? "font-medium text-amber-700" : "text-gray-500")}
+      className={cn("shrink-0 text-xs", state === "offline" || state === "lost" ? "font-medium text-amber-700" : "text-gray-500")}
     >
       {text}
     </span>
