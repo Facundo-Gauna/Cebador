@@ -149,9 +149,8 @@ git clone https://github.com/Facundo-Gauna/Cebador.git
 cd Cebador
 npm install
 
-# 1. Variables: copiá el ejemplo y completá las claves
-cp .env.example .dev.vars
-# Generá cada clave con: openssl rand -base64 32
+# 1. Variables: crea .dev.vars y completa las 4 claves secretas
+npm run claves
 
 # 2. Base de datos local
 npm run db:migrate:local
@@ -167,6 +166,9 @@ npm run dev
 ```
 
 Abrí <http://localhost:3000/admin>, poné tu mail y buscá el código de 6 números en la consola.
+
+`npm run claves` solo completa las claves vacías: si ya tenías `.dev.vars`, no toca las que tienen valor. Si falta
+alguna, la app lo dice con el nombre de la línea que hay que completar.
 
 Para probarlo como corre en Cloudflare, cambiá `APP_URL` a `http://localhost:8787` en `.dev.vars` y corré
 `npm run preview`.

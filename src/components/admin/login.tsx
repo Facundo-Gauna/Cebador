@@ -25,9 +25,9 @@ async function authPost(path: string, body: unknown) {
     throw new Error("No hay conexión. Revisá internet y probá de nuevo.");
   }
   if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+    const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string; error?: string };
     if (res.status === 429) throw new Error("Hubo demasiados intentos. Esperá un rato y probá de nuevo.");
-    throw new Error(MESSAGES[data.code ?? ""] ?? "No se pudo ingresar. Probá de nuevo.");
+    throw new Error(MESSAGES[data.code ?? ""] ?? data.error ?? "No se pudo ingresar. Probá de nuevo.");
   }
 }
 

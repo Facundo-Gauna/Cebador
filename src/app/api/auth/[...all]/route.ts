@@ -2,7 +2,7 @@ import { hmacHex } from "@/lib/codes";
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { getEnv } from "@/server/env";
-import { clientIp } from "@/server/http";
+import { clientIp, HttpError, json } from "@/server/http";
 import { takeToken } from "@/server/rate-limit";
 
 const SEND_OTP = "/email-otp/send-verification-otp";
@@ -40,6 +40,13 @@ async function limitOtpMail(req: Request): Promise<Response | null> {
   return null;
 }
 
-const handler = async (req: Request) => (await limitOtpMail(req)) ?? getAuth(getEnv()).handler(req);
+const handler = async (req: Request) => {
+  try {
+    return (await limitOtpMail(req)) ?? (await getAuth(getEnv()).handler(req));
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.message }, { status: e.status });
+    throw e;
+  }
+};
 
 export { handler as GET, handler as POST };

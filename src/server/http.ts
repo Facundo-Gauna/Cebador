@@ -1,16 +1,9 @@
 import { z } from "zod";
 import { getAuth } from "./auth";
 import { getEnv, type Env } from "./env";
+import { HttpError } from "./errors";
 
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public extra?: Record<string, unknown>,
-  ) {
-    super(message);
-  }
-}
+export { HttpError };
 
 export function json(data: unknown, init: ResponseInit = {}) {
   const headers = new Headers(init.headers);

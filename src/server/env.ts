@@ -1,9 +1,13 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { assertSecrets } from "./secrets";
 
 export type Env = CloudflareEnv;
 
+/** The Worker's bindings and secrets. Throws a clear error if a secret is missing. */
 export function getEnv(): Env {
-  return getCloudflareContext().env as Env;
+  const env = getCloudflareContext().env as Env;
+  assertSecrets(env);
+  return env;
 }
 
 /** Runs work after the response is sent (emails, cleanup). */
