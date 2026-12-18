@@ -1,36 +1,215 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="public/icons/logo-256.png" alt="Logo de Cebador: un mate con una planilla" width="120" />
+</p>
 
-## Getting Started
+<h1 align="center">Cebador</h1>
 
-First, run the development server:
+<p align="center">
+  Cuestionarios para clientes, pensados para el celular. Vos armás las preguntas, le mandás un código a cada cliente
+  y él responde con texto, opciones, fotos, audios y videos, a su ritmo.
+</p>
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<p align="center">
+  <a href="LICENSE">Licencia MIT</a> · Next.js en Cloudflare Workers · D1 · R2 · Brevo
+</p>
+
+---
+
+## Qué es
+
+Cebador es una app web para relevar información de clientes antes de un trabajo. Funciona en dos partes:
+
+- **El panel** (`/admin`), para 2 o 3 administradores. Ahí se arman las plantillas de preguntas, se cargan los clientes,
+  se genera un código para cada uno y se ven las respuestas, con fotos, audios y videos, y se bajan en PDF.
+- **El portal del cliente** (`/r`). El cliente entra con el link o el código que le mandaste, acepta el aviso de
+  consentimiento y responde una parte por pantalla. Todo se guarda solo: puede cerrar y seguir otro día.
+
+Está pensado para costar **cero pesos** con los planes gratuitos de Cloudflare y Brevo mientras el uso sea razonable.
+
+## Funciones
+
+**Para el cliente**
+
+- Entra con un código de 12 caracteres (`XXXX-XXXX-XXXX`) o directo con el link, que ya lo trae.
+- Ve un aviso de consentimiento antes de empezar. Se guarda el texto exacto que aceptó, con fecha, hora y dispositivo.
+- Responde una parte por pantalla, con barra de avance y botones grandes (44 px) pensados para el pulgar.
+- Las respuestas se guardan solas. Sin conexión, se guardan cuando vuelve internet.
+- Las fotos se achican en el celular antes de subir (WebP, lado máximo 2048 px). Los audios y videos se graban en la
+  misma página, con poco peso. Las subidas se retoman si se corta la conexión, aunque cierre la pestaña.
+- Antes de enviar ve qué le falta. Después de enviar ya no puede cambiar nada, salvo que lo reabras.
+
+**Tipos de pregunta**
+
+Texto corto, texto largo, número, opción única, opción múltiple, sí o no, deslizador, ranking (arrastrando o con
+flechas), fecha, audio, fotos, video y bloques de solo contenido. Cada pregunta puede ser obligatoria u opcional, tener
+texto de ayuda, imágenes, un video subido o uno de YouTube, y mostrarse solo según una respuesta anterior
+(es igual, no es igual, contiene, mayor, menor).
+
+**Para los administradores**
+
+- Entrada sin contraseña: el mail y un código de 6 números que llega en el momento.
+- Editor de plantillas con arrastrar y soltar, vista previa como celular y versiones. Cada cliente recibe una copia de
+  la versión publicada, así que cambiar una plantilla no toca los cuestionarios ya mandados.
+- El código de cada cliente se puede volver a ver, revocar, extender o reabrir. Mensaje listo para WhatsApp o mail.
+- Aviso por mail a los administradores cuando un cliente envía.
+- PDF con todas las respuestas y las fotos, armado en el navegador.
+- Medidor del espacio usado en R2, con aviso al 80 % de los 10 GB gratis.
+- Se puede instalar como app (PWA). La ayuda para instalar aparece solo en el panel.
+
+**Seguridad y privacidad**
+
+- Los códigos se guardan cifrados (AES-GCM) y se buscan por una huella HMAC. Nunca se guardan en texto plano.
+- Límite de intentos: 5 códigos equivocados en 15 minutos por IP, y 200 por hora en total.
+- La sesión del cliente es una cookie firmada, HttpOnly, de 30 días.
+- Los archivos van en un bucket privado de R2, con links firmados que duran 5 minutos.
+- No se guarda la IP ni la ubicación del cliente. De la IP solo queda una huella, un día, para el límite de intentos.
+- Las respuestas quedan hasta que un administrador las borra. Al borrar se eliminan también los archivos, y el código
+  queda como registro revocado.
+- Una tarea diaria limpia sesiones vencidas, intentos viejos y subidas que quedaron a medias.
+
+## Tecnología
+
+| Parte | Qué se usa |
+| --- | --- |
+| App | [Next.js 16](https://nextjs.org) (App Router, TypeScript) y Tailwind CSS 4 |
+| Servidor | [Cloudflare Workers](https://developers.cloudflare.com/workers/) con [OpenNext](https://opennext.js.org/cloudflare) |
+| Base de datos | [Cloudflare D1](https://developers.cloudflare.com/d1/) (SQLite) con [Drizzle ORM](https://orm.drizzle.team) |
+| Archivos | [Cloudflare R2](https://developers.cloudflare.com/r2/), subidas directas desde el navegador con URLs firmadas |
+| Entrada de admins | [Better Auth](https://www.better-auth.com) con código por mail |
+| Mails | [Brevo](https://www.brevo.com) (plan gratis, 300 mails por día) |
+| PDF | [@react-pdf/renderer](https://react-pdf.org), en el navegador |
+| Pruebas | [Vitest](https://vitest.dev) |
+
+## Estructura
+
+```
+src/
+  app/            páginas (/, /r, /admin/...) y rutas de la API (/api/...)
+  components/     interfaz: portal del cliente, panel, editor de plantillas, PDF
+  db/schema.ts    tablas de D1
+  lib/            lógica compartida: tipos de pregunta, validación, códigos, subidas
+  server/         lógica del servidor: login, códigos, almacenamiento, mails, limpieza
+migrations/       SQL de la base de datos
+scripts/          alta de administradores e íconos
+worker.ts         entrada del Worker (agrega la tarea diaria)
+wrangler.jsonc    configuración de Cloudflare
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Desarrollo local
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Necesitás Node.js 22 o más nuevo. No hace falta ninguna cuenta para probarlo en tu computadora: D1 y R2 se simulan, y
+los mails se muestran en la consola.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/Facundo-Gauna/Cebador.git
+cd Cebador
+npm install
 
-## Learn More
+# 1. Variables: copiá el ejemplo y completá las claves
+cp .env.example .dev.vars
+# Generá cada clave con: openssl rand -base64 32
 
-To learn more about Next.js, take a look at the following resources:
+# 2. Base de datos local
+npm run db:migrate:local
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# 3. Tu usuario de administrador
+npm run admin:add -- vos@ejemplo.com "Tu Nombre"
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# 4. Arrancar
+npm run dev
+```
 
-## Deploy on Vercel
+Abrí <http://localhost:3000/admin>, poné tu mail y buscá el código de 6 números en la consola.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Para probarlo como corre en Cloudflare, cambiá `APP_URL` a `http://localhost:8787` en `.dev.vars` y corré
+`npm run preview`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Comandos útiles:
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run preview` | Arma el Worker y lo corre localmente con Wrangler |
+| `npm test` | Pruebas |
+| `npm run typecheck` | Revisión de tipos |
+| `npm run lint` | ESLint |
+| `npm run db:generate` | Genera una migración nueva después de cambiar `src/db/schema.ts` |
+| `npm run admin:add -- mail "Nombre" [--remote]` | Agrega un administrador |
+
+## Publicar en Cloudflare
+
+Todo entra en los planes gratuitos. Cloudflare puede pedir una tarjeta para activar R2, aunque no cobra mientras no
+pases los 10 GB.
+
+1. **Cuenta y login.** Creá una cuenta en Cloudflare y corré `npx wrangler login`.
+2. **Base de datos.** Corré `npx wrangler d1 create cebador` y copiá el `database_id` que te devuelve en
+   `wrangler.jsonc`, en lugar de los ceros.
+3. **Bucket de archivos.** Activá R2 en el panel de Cloudflare y corré `npx wrangler r2 bucket create cebador-archivos`.
+4. **Primer despliegue.** Corré `npm run deploy`. Al final aparece tu dirección, del estilo
+   `https://cebador.TU-SUBDOMINIO.workers.dev`.
+5. **CORS del bucket.** En `docs/r2-cors.json`, poné tu dirección en `origins` y corré
+   `npx wrangler r2 bucket cors set cebador-archivos --file docs/r2-cors.json`. Sin esto el navegador no puede subir
+   archivos.
+6. **Token de R2.** En el panel de Cloudflare, en R2, entrá a *Manage API tokens* y creá un token con permiso
+   *Object Read & Write* solo para `cebador-archivos`. Guardá el *Access Key ID*, el *Secret Access Key* y tu
+   *Account ID*.
+7. **Brevo.** Creá una cuenta gratis, verificá el mail remitente en *Senders* y creá una API key en
+   *SMTP & API*.
+8. **Variables secretas.** Cargá cada una con `npx wrangler secret put NOMBRE`:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `APP_URL` | Tu dirección, sin barra al final |
+   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+   | `CODE_ENCRYPTION_KEY` | `openssl rand -base64 32` |
+   | `CODE_HMAC_KEY` | `openssl rand -base64 32` |
+   | `SESSION_SIGNING_KEY` | `openssl rand -base64 32` |
+   | `BREVO_API_KEY` | La API key de Brevo |
+   | `BREVO_SENDER_EMAIL` | El remitente que verificaste |
+   | `BREVO_SENDER_NAME` | `Cebador` o el nombre que quieras |
+   | `R2_ACCOUNT_ID` | Tu Account ID de Cloudflare |
+   | `R2_ACCESS_KEY_ID` | Del token de R2 |
+   | `R2_SECRET_ACCESS_KEY` | Del token de R2 |
+   | `R2_BUCKET_NAME` | `cebador-archivos` |
+
+   Guardá las tres claves de códigos en un lugar seguro y **no las cambies nunca**: si cambian, los códigos ya
+   mandados dejan de funcionar.
+9. **Tablas y primer administrador.**
+
+   ```bash
+   npm run db:migrate:remote
+   npm run admin:add -- vos@ejemplo.com "Tu Nombre" --remote
+   ```
+
+10. **Despliegue final.** Corré `npm run deploy` otra vez y entrá a `/admin`.
+
+Los demás administradores se agregan desde **Ajustes** en el panel.
+
+### Límites de los planes gratuitos
+
+- **Workers:** 100.000 pedidos por día.
+- **D1:** 5 GB y 5 millones de lecturas por día.
+- **R2:** 10 GB guardados. Cebador avisa al llegar al 80 %. Un cuestionario puede ocupar hasta 100 MB.
+- **Brevo:** 300 mails por día.
+
+## Variables de entorno
+
+Están todas explicadas en [`.env.example`](.env.example). Localmente van en `.dev.vars`, que nunca se sube al
+repositorio. En Cloudflare se cargan como secretos. Si `BREVO_API_KEY` está vacía, los mails se muestran en la consola.
+Si las variables `R2_*` están vacías, los archivos pasan por el Worker en vez de ir directo a R2, lo que sirve solo
+para desarrollo.
+
+## Contribuir
+
+¡Bienvenido! Para proponer un cambio:
+
+1. Abrí un *issue* contando qué querés mejorar o qué falla.
+2. Hacé un *fork* y una rama nueva.
+3. Antes de mandar el *pull request*, corré `npm run typecheck`, `npm run lint` y `npm test`.
+4. Si cambiás la base de datos, editá `src/db/schema.ts` y generá la migración con `npm run db:generate`.
+
+El código y los comentarios van en inglés. Los textos que ve la gente van en español rioplatense.
+
+## Licencia
+
+[MIT](LICENSE). Podés usarlo, cambiarlo y compartirlo libremente.
