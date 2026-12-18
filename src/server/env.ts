@@ -16,5 +16,7 @@ export function waitUntil(p: Promise<unknown>) {
 }
 
 export function appUrl(env: Env): string {
-  return (env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  let url = env.APP_URL || "http://localhost:3000";
+  while (url.endsWith("/")) url = url.slice(0, -1);
+  return url;
 }

@@ -1,6 +1,15 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import {
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 
 export function cn(...xs: (string | false | null | undefined)[]) {
   return xs.filter(Boolean).join(" ");
@@ -75,8 +84,8 @@ export const Select = forwardRef<HTMLSelectElement, ComponentProps<"select">>(fu
   return <select ref={ref} className={cn(field, "min-h-11 pr-8", className)} {...props} />;
 });
 
-export function Label({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("block text-sm font-medium text-gray-800 mb-1", className)} {...props} />;
+export function Label({ className, htmlFor, ...props }: ComponentProps<"label"> & { htmlFor: string }) {
+  return <label htmlFor={htmlFor} className={cn("block text-sm font-medium text-gray-800 mb-1", className)} {...props} />;
 }
 
 export function Field({
@@ -92,10 +101,16 @@ export function Field({
   children: ReactNode;
   htmlFor?: string;
 }) {
+  // Every label points at its control: use the given id, the child's own id, or a generated one.
+  const autoId = useId();
+  const childId = isValidElement<{ id?: string }>(children) ? children.props.id : undefined;
+  const id = htmlFor ?? childId ?? autoId;
+  const control =
+    !htmlFor && !childId && isValidElement<{ id?: string }>(children) ? cloneElement(children, { id }) : children;
   return (
     <div className="space-y-1">
-      <Label htmlFor={htmlFor}>{label}</Label>
-      {children}
+      <Label htmlFor={id}>{label}</Label>
+      {control}
       {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
     </div>

@@ -67,7 +67,7 @@ export function b64decode(s: string): Uint8Array<ArrayBuffer> {
 }
 
 export function b64url(bytes: Uint8Array): string {
-  return b64encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return b64encode(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 
 function keyBytes(b64: string, name: string): Uint8Array<ArrayBuffer> {

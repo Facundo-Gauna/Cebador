@@ -251,7 +251,7 @@ function useAnswerSaver(onFieldError: (qid: string, msg: string | null) => void)
   );
 
   const flushAll = useCallback(async () => {
-    await Promise.all([...pending.current.keys()].map(flush));
+    await Promise.all([...pending.current.keys()].map((qid) => flush(qid)));
     return pending.current.size === 0;
   }, [flush]);
 
