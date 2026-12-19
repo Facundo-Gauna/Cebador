@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "cebador",
-      // Replace with the id printed by `npx wrangler d1 create cebador`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created on 2026-12-19. If you set up your own copy, use the id from `npx wrangler d1 create cebador`.
+      "database_id": "f51046a2-f4df-48ab-bcf0-da5c5852cc07",
       "migrations_dir": "migrations"
     }
   ],
