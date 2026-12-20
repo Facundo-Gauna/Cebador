@@ -15,6 +15,13 @@
       "when": 1797605248921,
       "tag": "0001_mejoras",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797756154059,
+      "tag": "0002_mcp",
+      "breakpoints": true
     }
   ]
 }

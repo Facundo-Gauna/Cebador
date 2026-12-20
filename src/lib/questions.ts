@@ -331,6 +331,8 @@ export const templateInputSchema = z
     title: z.string().trim().min(1, "Poné un título").max(300),
     description: z.string().max(4000).default(""),
     consentText: z.string().max(20000).default(""),
+    /** The consent text says that answers may be processed with AI tools. Without it, the MCP only gives out the text of the answers. */
+    aiConsent: z.boolean().default(false),
     sections: z.array(sectionInputSchema).max(50),
   })
   .superRefine((t, ctx) => {

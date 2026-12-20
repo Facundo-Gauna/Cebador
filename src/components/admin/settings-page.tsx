@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/format";
 import { ThemePicker } from "../theme";
 import { Alert, Button, Card, Field, Input, Spinner } from "../ui";
 import { BrandingSettings } from "./branding-settings";
+import { Connections } from "./connections";
 import { InstallHelp } from "./install-help";
 import { PageHeader } from "./shell";
 import { StorageBar, useStorage } from "./storage-bar";
@@ -121,6 +122,9 @@ export function SettingsPage() {
         Lo que ve tu cliente cuando entra con el código: tu nombre, tu logo y el color de los botones.
       </p>
       <BrandingSettings />
+
+      <h2 className="mb-2 text-lg font-semibold">Conexiones</h2>
+      <Connections />
 
       <h2 className="mb-2 text-lg font-semibold">Espacio</h2>
       <StorageBar storage={storage} detailed />

@@ -28,6 +28,7 @@ import {
 import { AudioPlayer } from "../audio-player";
 import { Markdown } from "../markdown";
 import { Alert, Badge, Button, Card, Dialog, Field, Input, Select, Spinner, Textarea } from "../ui";
+import { CodeEmails } from "./code-emails";
 import { CopyButton, reminderText, ShareCode } from "./share-code";
 import { PageHeader } from "./shell";
 
@@ -354,6 +355,8 @@ export function AssignmentDetail({ id }: { id: string }) {
           código revocado.
         </Alert>
       )}
+
+      <CodeEmails assignmentId={id} />
 
       <Card className="mb-5 p-4">
         <div className="mb-3 flex flex-wrap items-center gap-3">

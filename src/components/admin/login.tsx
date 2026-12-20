@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "../theme";
 import { Alert, Button, Field, Input, Logo, Spinner } from "../ui";
 
@@ -12,7 +12,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "Ese mail no es válido.",
 };
 
-async function authPost(path: string, body: unknown) {
+async function authPost(path: string, body: unknown): Promise<{ url?: string }> {
   let res: Response;
   try {
     res = await fetch(`/api/auth${path}`, {
@@ -29,6 +29,33 @@ async function authPost(path: string, body: unknown) {
     if (res.status === 429) throw new Error("Hubo demasiados intentos. Esperá un rato y probá de nuevo.");
     throw new Error(MESSAGES[data.code ?? ""] ?? data.error ?? "No se pudo ingresar. Probá de nuevo.");
   }
+  return (await res.json().catch(() => ({}))) as { url?: string };
+}
+
+/**
+ * When an app (for example Claude) asks to connect by MCP, the sign-in page
+ * opens with a signed query. Sending it back with the sign-in lets Better Auth
+ * continue to the authorization screen.
+ */
+function oauthQuery(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("sig")) return null;
+  const signed = new Set(params.getAll("ba_param"));
+  const out = new URLSearchParams();
+  for (const [k, v] of params) if (k === "sig" || k === "ba_param" || signed.has(k)) out.append(k, v);
+  return out.toString();
+}
+
+const noSubscribe = () => () => {};
+
+/** Only addresses of this site, or the app's own redirect that Better Auth built. */
+function safeRedirect(url: string): string | null {
+  try {
+    const u = new URL(url, window.location.origin);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Where to go after signing in: only pages of the panel. */
@@ -41,7 +68,10 @@ function nextPage(): string {
 export function AdminLogin() {
   const router = useRouter();
   // The session lasts 30 days: if it is still open, go straight to the panel.
-  const [checking, setChecking] = useState(true);
+  // Connecting an app: the admin signs in again even with an open session.
+  const connecting = useSyncExternalStore(noSubscribe, () => oauthQuery() !== null, () => false);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const checking = !connecting && !sessionChecked;
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -50,17 +80,18 @@ export function AdminLogin() {
 
   useEffect(() => {
     let alive = true;
+    if (connecting) return;
     fetch("/api/admin/me", { credentials: "same-origin", cache: "no-store" })
       .then((r) => {
         if (!alive) return;
         if (r.ok) router.replace(nextPage());
-        else setChecking(false);
+        else setSessionChecked(true);
       })
-      .catch(() => alive && setChecking(false));
+      .catch(() => alive && setSessionChecked(true));
     return () => {
       alive = false;
     };
-  }, [router]);
+  }, [router, connecting]);
 
   const send = async () => {
     setBusy(true);
@@ -79,8 +110,15 @@ export function AdminLogin() {
     setBusy(true);
     setError(null);
     try {
-      await authPost("/sign-in/email-otp", { email: email.trim().toLowerCase(), otp });
-      router.replace(nextPage());
+      const query = oauthQuery();
+      const res = await authPost("/sign-in/email-otp", {
+        email: email.trim().toLowerCase(),
+        otp,
+        ...(query ? { oauth_query: query } : {}),
+      });
+      const next = query && res.url ? safeRedirect(res.url) : null;
+      if (next) window.location.assign(next);
+      else router.replace(nextPage());
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -100,7 +138,7 @@ export function AdminLogin() {
       <div className="mb-8 flex flex-col items-center text-center">
         <Logo className="mb-3 size-14" />
         <h1 className="text-2xl font-semibold text-mate-800">Cebador</h1>
-        <p className="text-gray-600">Panel de administración</p>
+        <p className="text-gray-600">{connecting ? "Entrá para conectar una app a Cebador" : "Panel de administración"}</p>
       </div>
       {step === "email" ? (
         <form
