@@ -40,6 +40,7 @@ export async function loadTemplate(db: DB, id: string) {
     title: t.title,
     description: t.description,
     consentText: t.consentText,
+    aiConsent: t.aiConsent,
     sections: secs.map((s) => ({
       id: s.id,
       title: s.title,
@@ -113,6 +114,7 @@ export async function saveTemplate(db: DB, id: string, input: unknown, adminId: 
         title: tree.title,
         description: tree.description,
         consentText: tree.consentText,
+        aiConsent: tree.aiConsent,
         // Editing a published template turns it into a draft until published again,
         // so new assignments always get a reviewed version.
         status: "draft",

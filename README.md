@@ -100,6 +100,34 @@ cuando se cumplen todas o cuando se cumple alguna.
   queda como registro revocado.
 - Una tarea diaria limpia sesiones vencidas, intentos viejos y subidas que quedaron a medias.
 
+## Conectar Cebador a Claude (MCP)
+
+Cebador tiene un servidor [MCP](https://modelcontextprotocol.io) en `/mcp`, para que Claude u otro modelo lea y
+escriba tus clientes, cuestionarios y plantillas desde cualquier proyecto.
+
+1. En Claude, agregá un conector personalizado con la dirección `https://TU-DOMINIO/mcp`.
+2. Se abre Cebador: entrás con tu mail y el código de 6 números, como siempre.
+3. Elegís qué le dejás hacer a esa conexión:
+   - **Leer** (tildado de entrada): clientes, cuestionarios, respuestas, plantillas y archivos.
+   - **Escribir**: crear y editar clientes, asignar plantillas, armar borradores, reabrir o revocar códigos, subir
+     imágenes y videos, y preparar el mail con el código.
+   - **Borrar** (alto riesgo, apagado de entrada): respuestas, clientes sin cuestionarios, plantillas e imágenes o
+     videos que nada usa. Cada borrado pide dos pasos: la herramienta muestra qué se borraría y una clave que vence
+     en 5 minutos, y recién `confirmar_borrado` borra.
+
+Reglas que el MCP respeta siempre:
+
+- El modelo nunca ve el código completo de un cliente, solo los últimos 4 caracteres.
+- Los mails con el código solo se preparan: aparecen en el cuestionario, en el panel, y los mandás vos con **Mandar**.
+- Las plantillas publicadas no se editan: el modelo las copia como borrador. Publicar sigue siendo solo desde el panel.
+- Si el cliente aceptó un aviso que no menciona IA (la casilla "Este aviso incluye el uso de IA" del editor), el
+  modelo recibe solo el texto de sus respuestas, sin fotos, audios ni videos. Las plantillas nuevas ya traen esa línea.
+- Las fotos llegan dentro de la respuesta; los audios y videos, como un link de 5 minutos.
+- Cada herramienta que usa una conexión queda registrada (tabla `mcp_log`). En **Ajustes > Conexiones** ves cada
+  conexión con sus permisos y su último uso, y la podés revocar: pierde el acceso enseguida.
+
+Los tokens duran una hora y se renuevan hasta 30 días. El OAuth lo hace Better Auth (`@better-auth/mcp`).
+
 ## Plantillas de ejemplo
 
 En `plantillas/` hay dos plantillas listas para relevar proyectos de software:
@@ -122,6 +150,7 @@ de plantillas del panel, con cualquiera de estos archivos o uno que hayas export
 | Base de datos | [Cloudflare D1](https://developers.cloudflare.com/d1/) (SQLite) con [Drizzle ORM](https://orm.drizzle.team) |
 | Archivos | [Cloudflare R2](https://developers.cloudflare.com/r2/), subidas directas desde el navegador con URLs firmadas |
 | Entrada de admins | [Better Auth](https://www.better-auth.com) con código por mail |
+| MCP | [@modelcontextprotocol/server](https://github.com/modelcontextprotocol/typescript-sdk) y OAuth con [@better-auth/mcp](https://www.better-auth.com/docs/plugins/mcp) |
 | Mails | [Brevo](https://www.brevo.com) (plan gratis, 300 mails por día) |
 | PDF | [@react-pdf/renderer](https://react-pdf.org), en el navegador |
 | Pruebas | [Vitest](https://vitest.dev) |
@@ -135,6 +164,7 @@ src/
   db/schema.ts    tablas de D1
   lib/            lógica compartida: tipos de pregunta, validación, códigos, subidas
   server/         lógica del servidor: login, códigos, almacenamiento, mails, limpieza
+  server/mcp/     herramientas del servidor MCP (leer, escribir, subir, borrar)
 migrations/       SQL de la base de datos
 plantillas/       plantillas de ejemplo para relevar proyectos de software
 scripts/          alta de administradores, carga de plantillas e íconos

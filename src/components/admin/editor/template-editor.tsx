@@ -18,7 +18,8 @@ import { randomId } from "@/lib/codes";
 import { fmtDateTime } from "@/lib/format";
 import { conditionSources, templateInputSchema, type Condition, type Content, type TemplateInput } from "@/lib/questions";
 import { Markdown } from "../../markdown";
-import { Alert, Badge, Button, Card, Dialog, Field, Input, Spinner, Textarea } from "../../ui";
+import { DEFAULT_CONSENT } from "@/lib/consent";
+import { Alert, Badge, Button, Card, Checkbox, Dialog, Field, Input, Spinner, Textarea } from "../../ui";
 import { PageHeader } from "../shell";
 import { ContentEditor } from "./content-editor";
 import { Preview } from "./preview";
@@ -32,14 +33,9 @@ type EditorSection = {
   condition: Condition | null;
   questions: EditorQuestion[];
 };
-type Tree = { title: string; description: string; consentText: string; sections: EditorSection[] };
+type Tree = { title: string; description: string; consentText: string; aiConsent: boolean; sections: EditorSection[] };
 type Meta = { status: "draft" | "published"; version: number; archived: boolean; updatedBy: string | null; updatedAt: string };
 
-const DEFAULT_CONSENT = `Tus respuestas, fotos, audios y videos los vamos a usar solo para preparar tu proyecto. No los compartimos con nadie más.
-
-- Se guardan en servidores seguros hasta que dejen de hacer falta, y ahí se borran.
-- Al enviar, guardamos la fecha y el tipo de dispositivo. No guardamos tu ubicación.
-- Podés pedirnos ver o borrar tus datos cuando quieras.`;
 
 const newSection = (n: number): EditorSection => ({
   id: randomId(9),
@@ -120,7 +116,14 @@ export function TemplateEditor({ id }: { id: string }) {
   useEffect(() => {
     api<{ template: Meta & Tree }>(`/api/admin/templates/${id}`).then(
       ({ template: t }) => {
-        setTree({ title: t.title, description: t.description, consentText: t.consentText || DEFAULT_CONSENT, sections: t.sections as EditorSection[] });
+        setTree({
+          title: t.title,
+          description: t.description,
+          consentText: t.consentText || DEFAULT_CONSENT,
+          // The default text already mentions AI.
+          aiConsent: t.consentText ? t.aiConsent : true,
+          sections: t.sections as EditorSection[],
+        });
         setMeta({ status: t.status, version: t.version, archived: t.archived, updatedBy: t.updatedBy, updatedAt: t.updatedAt });
         if (!t.consentText) setSave("dirty");
         const imported = new URLSearchParams(window.location.search).get("importada");
@@ -331,6 +334,15 @@ export function TemplateEditor({ id }: { id: string }) {
             value={tree.consentText}
             onChange={(e) => update((t) => ({ ...t, consentText: e.target.value }))}
           />
+          <Checkbox
+            checked={tree.aiConsent}
+            onChange={(v) => update((t) => ({ ...t, aiConsent: v }))}
+            label="Este aviso incluye el uso de IA"
+          />
+          <p className="text-xs text-gray-500">
+            Tildalo solo si el texto dice que las respuestas pueden procesarse con inteligencia artificial. Sin esto, un
+            modelo conectado por MCP solo recibe el texto de las respuestas, sin fotos, audios ni videos.
+          </p>
           <p className="mt-1 text-xs text-gray-500">
             Se guarda el texto exacto que aceptó cada cliente, con la fecha y el dispositivo. Revisalo con quien corresponda
             antes de usarlo.

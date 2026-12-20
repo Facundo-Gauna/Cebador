@@ -9,6 +9,7 @@ import {
   randomId,
 } from "@/lib/codes";
 import type { TemplateSnapshot } from "@/lib/questions";
+import { REMINDABLE } from "@/lib/status";
 import type { DB } from "./db";
 import { appUrl, type Env } from "./env";
 import { HttpError } from "./http";
@@ -181,4 +182,51 @@ export async function markExpired(db: DB, now = new Date()) {
         sql`${assignments.expiresAt} is not null and ${assignments.expiresAt} < ${now.getTime()}`,
       ),
     );
+}
+
+/** "YYYY-MM-DD" as the end of that day, Argentina time (UTC-3). */
+export function endOfDayAr(date: string): Date {
+  return new Date(`${date}T23:59:59-03:00`);
+}
+
+export type StatusAction =
+  | { action: "revoke" }
+  | { action: "reopen" }
+  | { action: "reminded" }
+  | { action: "expiry"; expiresAt: string | null };
+
+/**
+ * The status buttons of the panel: revoke the code, reopen, change the expiry
+ * date, or count a reminder. Returns the resulting status.
+ */
+export async function changeStatus(db: DB, id: string, input: StatusAction, adminId: string): Promise<AssignmentStatus> {
+  const a = await getAssignment(db, id);
+  const current = effectiveStatus(a);
+  const set: Partial<typeof assignments.$inferInsert> = { updatedBy: adminId, updatedAt: new Date() };
+
+  if (input.action === "reminded") {
+    if (!REMINDABLE.includes(current)) throw new HttpError(400, "Este cuestionario no está esperando respuestas");
+    await db
+      .update(assignments)
+      .set({ remindedAt: new Date(), reminderCount: sql`${assignments.reminderCount} + 1`, updatedBy: adminId })
+      .where(eq(assignments.id, id));
+    return current;
+  }
+  if (input.action === "revoke") {
+    if (current === "revoked") return current;
+    set.status = "revoked";
+  } else if (input.action === "reopen") {
+    if (a.dataDeletedAt) throw new HttpError(400, "Las respuestas de este cuestionario se borraron; asigná uno nuevo");
+    // Reopening also lifts a revoke or an expiry (the expiry date is cleared).
+    set.status = "reopened";
+    if (current === "expired") set.expiresAt = null;
+  } else {
+    const expiresAt = input.expiresAt ? endOfDayAr(input.expiresAt) : null;
+    set.expiresAt = expiresAt;
+    if (a.status === "expired" && (!expiresAt || expiresAt.getTime() > Date.now())) {
+      set.status = a.submittedAt ? "reopened" : a.startedAt ? "in_progress" : "pending";
+    }
+  }
+  await db.update(assignments).set(set).where(eq(assignments.id, id));
+  return effectiveStatus(await getAssignment(db, id));
 }
