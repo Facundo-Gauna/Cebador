@@ -252,3 +252,19 @@ describe("MCP tools", () => {
     expect((await call(ctx, "reabrir_cuestionario", { cuestionario_id: id })).json().estado).toBe("reopened");
   });
 });
+
+describe("Ajustes > Conexiones", () => {
+  it("shows one connection per app even with two consent rows, and revoking removes both", async () => {
+    const { listConnections, revokeConnection } = await import("@/server/mcp/connections");
+    const { ctx, env } = await setup();
+    const sql = env.DB.db;
+    sql.prepare(`insert into oauth_client (id, client_id, name, redirect_uris) values ('oc1', 'app1', 'Claude', '["https://claude.ai/cb"]')`).run();
+    sql.prepare(`insert into oauth_consent (id, client_id, user_id, scopes, updated_at) values ('k1', 'app1', 'u1', '["cebador:leer"]', 1000)`).run();
+    sql.prepare(`insert into oauth_consent (id, client_id, user_id, scopes, updated_at) values ('k2', 'app1', 'u1', '["cebador:leer","cebador:escribir"]', 2000)`).run();
+    const list = await listConnections(ctx.db, "u1");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: "k2", name: "Claude", scopes: ["cebador:leer", "cebador:escribir"] });
+    expect(await revokeConnection(ctx.db, "u1", "k2")).toBe(true);
+    expect(sql.prepare("select count(*) as n from oauth_consent").get()).toEqual({ n: 0 });
+  });
+});

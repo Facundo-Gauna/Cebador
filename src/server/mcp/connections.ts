@@ -69,7 +69,14 @@ export async function listConnections(db: DB, userId: string) {
     .where(eq(mcpLog.userId, userId))
     .groupBy(mcpLog.clientId);
   const lastUse = new Map(used.map((u) => [u.clientId, u.at]));
-  return rows.map((r) => ({
+  // Better Auth can keep more than one consent row for the same app: show one
+  // connection per app, with its newest consent (the one /mcp goes by).
+  const newest = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) {
+    const prev = newest.get(r.clientId);
+    if (!prev || (r.updatedAt?.getTime() ?? 0) > (prev.updatedAt?.getTime() ?? 0)) newest.set(r.clientId, r);
+  }
+  return [...newest.values()].map((r) => ({
     id: r.id,
     clientId: r.clientId,
     name: r.name || r.uri || "App sin nombre",
