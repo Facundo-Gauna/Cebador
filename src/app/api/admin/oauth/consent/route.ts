@@ -25,9 +25,16 @@ export const GET = route(async (req) => {
   const client = await getDb(env).query.oauthClient.findFirst({ where: eq(oauthClient.clientId, clientId) });
   if (!client) throw new HttpError(404, "No encontré la app que pide acceso");
   const scope = params.get("scope");
+  let returnsTo: string | null = null;
+  try {
+    returnsTo = new URL(params.get("redirect_uri") ?? "").host || null;
+  } catch {
+    returnsTo = null;
+  }
   const requested = scope ? cebadorScopes(scope) : [...MCP_SCOPES];
   return json({
-    app: { name: client.name || "App sin nombre", uri: client.uri, clientId },
+    // Any app can register itself with any name: the address it returns to is what really says which app it is.
+    app: { name: client.name || "App sin nombre", uri: client.uri, clientId, returnsTo },
     scope: scope ?? [...MCP_SCOPES, "offline_access"].join(" "),
     requested,
   });

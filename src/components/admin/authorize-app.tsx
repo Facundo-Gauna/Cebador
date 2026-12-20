@@ -6,7 +6,11 @@ import { acceptedScope, SCOPE_INFO, type McpScope } from "@/lib/mcp-scopes";
 import { ThemeToggle } from "../theme";
 import { Alert, Button, Card, Checkbox, Logo, Spinner } from "../ui";
 
-type Info = { app: { name: string; uri: string | null; clientId: string }; scope: string; requested: McpScope[] };
+type Info = {
+  app: { name: string; uri: string | null; clientId: string; returnsTo: string | null };
+  scope: string;
+  requested: McpScope[];
+};
 
 /** The signed query Better Auth sent with the redirect. It has to go back unchanged. */
 function signedQuery(): string {
@@ -88,6 +92,12 @@ export function AuthorizeApp() {
             <strong>{info.app.name}</strong> quiere usar tus datos de Cebador.
             {info.app.uri && <span className="block text-sm break-all text-gray-600">{info.app.uri}</span>}
           </p>
+          {info.app.returnsTo && (
+            <p className="rounded-lg bg-cream-50 px-3 py-2 text-sm">
+              Al terminar vuelve a <strong className="break-all">{info.app.returnsTo}</strong>. Si no es la app que estás
+              conectando (por ejemplo, claude.ai para Claude), no la autorices.
+            </p>
+          )}
           <p className="text-sm text-gray-700">Elegí qué le dejás hacer. Lo podés revocar cuando quieras en Ajustes &gt; Conexiones.</p>
           {info.requested.length === 0 ? (
             <Alert tone="warning">Esta app no pidió ningún permiso de Cebador.</Alert>
