@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Temporary test copy of Cebador to try the MCP server before merging it.
+  // Its own Worker, database and bucket: it never touches production.
+  "name": "cebador-prueba",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cebador-prueba",
+      "database_id": "7f9adead-b14a-4234-a093-d6892decc2f7",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "cebador-prueba-archivos" }],
+  "vars": {
+    "APP_NAME": "Cebador (prueba)",
+    "APP_URL": "https://cebador-prueba.facundogauna.workers.dev"
+  }
+}
